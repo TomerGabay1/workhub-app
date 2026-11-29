@@ -18,6 +18,27 @@
   --s-ns: #6b7280; --s-ip: #2563eb; --s-wa: #b45309; --s-db: #7c3aed; --s-te: #0f766e; --s-do: #15803d; --s-fa: #b91c1c;
   --radius: 10px;
 }
+.kpis { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 14px; }
+.kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; min-width: 112px; box-shadow: var(--shadow); }
+.kpi[data-act] { cursor: pointer; }
+.kpi.on { border-color: var(--accent); background: var(--accent-soft); }
+.kpi b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; }
+.kpi span { font-size: 12px; color: var(--ink-3); }
+.hotbox { margin: 0 0 12px; }
+.hotbox summary { cursor: pointer; font-size: 13px; color: var(--ink-2); font-weight: 600; margin-bottom: 8px; width: fit-content; }
+.hot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
+.hot .lbl { font-size: 12px; color: var(--ink-3); margin-inline-end: 4px; }
+.rc { padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.rc:last-child { border-bottom: 0; }
+.rc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+.rc-h .grow { flex: 1; }
+.rc .sn { font-weight: 700; font-size: 15px; cursor: pointer; unicode-bidi: isolate; }
+.rc .sn:hover { color: var(--accent); }
+.tag2 { font-size: 12px; padding: 2px 8px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); border: 1px solid var(--line); white-space: nowrap; }
+.tag2.rep { background: color-mix(in srgb, var(--s-wa) 14%, transparent); color: var(--s-wa); border-color: transparent; cursor: pointer; }
+.rc-b { margin-top: 8px; display: grid; gap: 4px; cursor: pointer; line-height: 1.55; }
+.rc-b .lbl { display: inline-block; min-width: 56px; font-size: 12px; color: var(--ink-3); font-weight: 600; margin-inline-end: 6px; }
+.rc.done .rc-b { color: var(--ink-2); }
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #15171b; --panel: #1d2026; --panel-2: #23272e; --line: #2d323a; --line-2: #3a404a;
@@ -196,8 +217,11 @@ table.t tr:last-child td { border-bottom: 0; }
 .md { line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 .md h1 { font-size: 20px; margin: 4px 0 12px; } .md h2 { font-size: 17px; margin: 18px 0 8px; } .md h3 { font-size: 15px; margin: 14px 0 6px; } .md h4 { font-size: 14px; margin: 12px 0 6px; }
 .md p { margin: 6px 0; } .md ul, .md ol { margin: 6px 0; padding-inline-start: 22px; }
-.md table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 13px; display: block; overflow-x: auto; }
-.md th, .md td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; }
+.md .tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
+.md table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.md th, .md td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; overflow-wrap: normal; word-break: normal; }
+.md th:first-child, .md td:first-child { white-space: nowrap; }
+.md td code, .md td { hyphens: none; }
 .md th { background: var(--panel-2); }
 .md code { font-family: Consolas, monospace; background: var(--panel-2); padding: 0 4px; border-radius: 4px; font-size: 12px; }
 .md pre { background: var(--panel-2); padding: 10px; border-radius: 8px; overflow-x: auto; direction: ltr; text-align: left; }
@@ -211,6 +235,7 @@ table.t tr:last-child td { border-bottom: 0; }
 .bottomnav { display: none; }
 .sheet .nav button { width: 100%; }
 @media (max-width: 900px) {
+  .kpis { gap: 6px; } .kpi { min-width: 0; flex: 1 1 30%; padding: 8px 10px; } .kpi b { font-size: 18px; } .kpi span { font-size: 11px; }
   html { scroll-padding-bottom: 96px; scroll-padding-top: 64px; }
   .app { grid-template-columns: 1fr; height: auto; min-height: 100vh; }
   .side { display: none; }
@@ -269,9 +294,9 @@ table.t tr:last-child td { border-bottom: 0; }
 const STATUSES = ['NOT STARTED', 'IN PROCESS', 'WAITING', 'DEBUG', 'TESTING', 'DONE', 'FAILED'];
 const STATUS_VAR = { 'NOT STARTED': '--s-ns', 'IN PROCESS': '--s-ip', 'WAITING': '--s-wa', 'DEBUG': '--s-db', 'TESTING': '--s-te', 'DONE': '--s-do', 'FAILED': '--s-fa' };
 const PSTATES = { active: 'פעיל', paused: 'מוקפא', done: 'הסתיים', archived: 'ארכיון' };
-const COLLS = ['projects', 'tasks', 'parts', 'achievements', 'lessons', 'checklists'];
+const COLLS = ['projects', 'tasks', 'repairs', 'parts', 'achievements', 'lessons', 'checklists'];
 const LS_CACHE = 'workhub-cache', LS_UI = 'workhub-ui', LS_GH = 'workhub-gh', LS_LEGACY = 'workhub-data';
-const VIEWS = [['today', 'היום'], ['tasks', 'משימות'], ['projects', 'פרויקטים'], ['knowledge', 'ידע'], ['lessons', 'לקחים'], ['achievements', 'יומן הישגים'], ['parts', 'מק"טים'], ['checklists', "צ'קליסטים"], ['settings', 'הגדרות']];
+const VIEWS = [['today', 'היום'], ['tasks', 'משימות'], ['repairs', 'תיקוני כרטיסים'], ['projects', 'פרויקטים'], ['knowledge', 'ידע'], ['lessons', 'לקחים'], ['achievements', 'יומן הישגים'], ['parts', 'מק"טים'], ['checklists', "צ'קליסטים"], ['settings', 'הגדרות']];
 const TITLES = Object.fromEntries(VIEWS);
 
 const $ = s => document.querySelector(s);
@@ -289,7 +314,7 @@ const normTs = s => { if (typeof s === 'string' && s.includes('T') && !/Z$|[+-]\
 const looksLikePath = s => /^[a-zA-Z]:[\\/]|\\\\|^\/|[\\/].*[\\/]/.test(s || '');
 
 /* ================= Data model ================= */
-function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], parts: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
+function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], repairs: [], parts: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
 function normalize(d) {
   d = Object.assign(emptyData(), d || {});
   for (const k of COLLS) if (!Array.isArray(d[k])) d[k] = [];
@@ -308,6 +333,7 @@ function normalize(d) {
     if (!Array.isArray(p.journal)) p.journal = [];
   }
   for (const c of d.checklists) if (!Array.isArray(c.items)) c.items = [];
+  for (const r of d.repairs) if (!Array.isArray(r.log)) r.log = [];
   for (const k of COLLS) for (const r of d[k]) { if (r.updated) r.updated = normTs(r.updated); if (r.created) r.created = normTs(r.created); }
   d.schema = 'workhub/2';
   return d;
@@ -345,7 +371,7 @@ function adoptExternal(incoming, snap) {
 }
 
 let D = emptyData();
-let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules' }, loadUi());
+let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '' }, loadUi());
 ui.q = '';
 function loadUi() { try { return JSON.parse(localStorage.getItem(LS_UI) || '{}'); } catch { return {}; } }
 function saveUi() { try { const { q, ...rest } = ui; localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
@@ -579,9 +605,9 @@ function md(src) {
     if (/^\s*(---|\*\*\*)\s*$/.test(l)) { h += '<hr>'; i++; continue; }
     if (isTable(l) && i + 1 < lines.length && /^\s*\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
       const cells = r => r.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
-      h += '<table><thead><tr>' + cells(l).map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead><tbody>'; i += 2;
+      h += '<div class="tbl"><table><thead><tr>' + cells(l).map(c => `<th>${mdInline(c)}</th>`).join('') + '</tr></thead><tbody>'; i += 2;
       while (i < lines.length && isTable(lines[i])) { h += '<tr>' + cells(lines[i]).map(c => `<td>${mdInline(c)}</td>`).join('') + '</tr>'; i++; }
-      h += '</tbody></table>'; continue;
+      h += '</tbody></table></div>'; continue;
     }
     if (/^\s*>/.test(l)) { let q = ''; while (i < lines.length && /^\s*>/.test(lines[i])) q += lines[i++].replace(/^\s*>\s?/, '') + ' '; h += `<blockquote dir="auto">${mdInline(q)}</blockquote>`; continue; }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
@@ -625,7 +651,7 @@ const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
 
 /* ================= Rendering ================= */
 function render() { renderNav(); renderMain(); renderFoot(); renderSave(); saveUi(); }
-function counts() { return { today: D.tasks.filter(t => t.status !== 'DONE' && t.due && t.due <= addDays(today(), 7)).length, tasks: D.tasks.filter(t => t.status !== 'DONE').length, projects: D.projects.filter(p => p.state === 'active').length, knowledge: '', lessons: D.lessons.length, achievements: D.achievements.length, parts: D.parts.length, checklists: D.checklists.length, settings: '' }; }
+function counts() { return { today: D.tasks.filter(t => t.status !== 'DONE' && t.due && t.due <= addDays(today(), 7)).length, tasks: D.tasks.filter(t => t.status !== 'DONE').length, repairs: D.repairs.filter(r => R_OPEN(r.status)).length, projects: D.projects.filter(p => p.state === 'active').length, knowledge: '', lessons: D.lessons.length, achievements: D.achievements.length, parts: D.parts.length, checklists: D.checklists.length, settings: '' }; }
 function renderNav() {
   const c = counts();
   let h = VIEWS.map(([k, label]) => `<button data-act="view" data-v="${k}" class="${ui.view === k ? 'on' : ''}"><span>${label}</span>${c[k] !== '' ? `<span class="count">${c[k]}</span>` : ''}</button>`).join('');
@@ -667,6 +693,7 @@ function renderMain() {
   switch (ui.view) {
     case 'project': h = viewProject(); break;
     case 'tasks': h = viewTasks(); break;
+    case 'repairs': h = viewRepairs(); break;
     case 'projects': h = viewProjects(); break;
     case 'knowledge': h = viewKnowledge(); break;
     case 'parts': h = viewParts(); break;
@@ -710,6 +737,8 @@ function viewToday() {
   h += card('באיחור', overdue.length, overdue.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות באיחור');
   h += card('השבוע', week.length, week.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות עם יעד השבוע');
   h += card('בדיבאג או ממתין', stuck.length, stuck.slice(0, 12).map(x => { const a = daysSince(x.updated || x.created); return miniTask(x, a != null ? `<span class="age">${a} ימים</span>` : ''); }).join(''), 'אין משימות תקועות');
+  const ropen = D.repairs.filter(r => R_OPEN(r.status)).sort(rSort);
+  if (ropen.length) h += card('תיקוני כרטיסים פתוחים', ropen.length, ropen.slice(0, 8).map(r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${esc(r.serial)}</span> · ${esc(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}</div></div></div>`).join('') + (ropen.length > 8 ? `<div class="li" data-act="view" data-v="repairs"><div class="grow sub">לכל התיקונים הפתוחים</div></div>` : ''), '');
   h += card('אבני דרך ב-30 הימים הקרובים', ms.length, ms.map(({ p, m }) => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${esc(m.name)}</div><div class="sub">${esc(p.name)}</div></div><span class="due ${m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span></div>`).join(''), 'אין אבני דרך קרובות. מוסיפים אותן בדף הפרויקט');
   h += card('עדכונים אחרונים', Math.min(recent.length, 10), recent.slice(0, 10).map(r => `<div class="li" ${r.tid ? `data-act="editTask" data-id="${r.tid}"` : `data-act="openProject" data-id="${r.pid}"`}><div class="grow"><div>${esc(r.text)}</div><div class="sub">${esc(projName(r.pid))} · ${esc(r.who)} · ${fmtWhen(r.at)}</div></div></div>`).join(''), 'עדיין אין עדכוני התקדמות. לוחצים "עדכון" ליד משימה');
   return h + '</div>';
@@ -764,6 +793,8 @@ function viewProject() {
   const ts = D.tasks.filter(x => x.projectId === p.id && (!ui.hideDone || x.status !== 'DONE') && matchQ(x.title, x.notes));
   h += `<div class="head-row"><h3>משימות</h3><div style="display:flex;gap:6px"><button class="chip ${ui.hideDone ? 'on' : ''}" data-act="hideDone">הסתר DONE</button><button class="btn small" data-act="newTask" data-p="${p.id}">+ משימה</button></div></div>`;
   h += `<div class="group">${ts.length ? ts.map(taskRow).join('') : '<div class="empty">אין משימות</div>'}</div>`;
+  const prs = D.repairs.filter(r => r.projectId === p.id);
+  if (prs.length) { const sc = serialCounts(prs), po = prs.filter(r => R_OPEN(r.status)).sort(rSort); h += `<div class="head-row"><h3>תיקוני כרטיסים</h3><div style="display:flex;gap:6px"><button class="btn small" data-act="openRepairs" data-p="${p.id}">לכל התיקונים (${prs.length})</button><button class="btn small" data-act="newRepair" data-p="${p.id}">+ תיקון</button></div></div><div class="group">${po.map(r => repairCard(r, sc.get(r.serial))).join('') || '<div class="empty">אין תיקונים פתוחים</div>'}</div>`; }
   h += `<div class="head-row"><h3>כרטיס פרויקט, דוחות ומסמכים</h3>${p.repoFolder ? `<button class="btn small ghost" data-act="reloadFiles">רענון</button>` : ''}</div><div id="pfiles" class="item">${p.repoFolder ? (Files.available() ? 'טוען…' : 'כדי לראות את הקבצים, חבר את התיקייה Git או הפעל סנכרון GitHub.') : 'לפרויקט לא הוגדרה תיקייה במאגר. מגדירים אותה ב"עריכת פרויקט" (למשל PDU).'}</div>`;
   h += `<div class="head-row"><h3>מק"טים</h3><button class="btn small" data-act="newPart" data-p="${p.id}">+ מק"ט</button></div>` + partsTable(D.parts.filter(x => x.projectId === p.id), false);
   h += `<div class="head-row"><h3>לקחים</h3><button class="btn small" data-act="newLesson" data-p="${p.id}">+ לקח</button></div>` + (D.lessons.filter(x => x.projectId === p.id).map(lessonCard).join('') || '<div class="empty">אין לקחים עדיין</div>');
@@ -906,9 +937,9 @@ function editTask(t, preset) {
     onDelete: isNew ? null : () => { removeRec(D.tasks, t); commit(); }
   });
 }
-function quickUpdate(t) {
+function quickUpdate(t, label) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
-  bg.innerHTML = `<div class="modal"><div class="modal-h">עדכון התקדמות</div><div class="modal-b"><div class="sub">${esc(projName(t.projectId))} · ${esc(t.title)}</div><div class="field"><label>מה התקדם?</label><textarea id="qu"></textarea></div><div class="field"><label>סטטוס</label><select id="qs">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="log">${logHtml(t)}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
+  bg.innerHTML = `<div class="modal"><div class="modal-h">עדכון התקדמות</div><div class="modal-b"><div class="sub">${esc(projName(t.projectId))} · ${esc(label ?? t.title)}</div><div class="field"><label>מה התקדם?</label><textarea id="qu"></textarea></div><div class="field"><label>סטטוס</label><select id="qs">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="log">${logHtml(t)}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
   document.body.appendChild(bg);
   const close = () => bg.remove();
   const save = () => { const txt = bg.querySelector('#qu').value.trim(), s = bg.querySelector('#qs').value; if (!txt && s === t.status) return close(); if (txt) addLog(t, txt); if (s !== t.status) { addLog(t, `סטטוס: ${t.status} ← ${s}`, t.status, s); t.status = s; t.doneAt = s === 'DONE' ? stamp() : null; } close(); commit(); toast('העדכון נשמר'); };
@@ -964,6 +995,79 @@ function moreSheet() {
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-m="close"]') || e.target.closest('[data-act]')) setTimeout(() => bg.remove(), 0); });
 }
 
+/* ================= Card repairs ================= */
+const R_OPEN = s => s !== 'DONE' && s !== 'FAILED';
+const R_RANK = { DEBUG: 0, WAITING: 1, 'IN PROCESS': 2, TESTING: 3, 'NOT STARTED': 4, DONE: 5, FAILED: 6 };
+const rSort = (a, b) => (R_RANK[a.status] ?? 9) - (R_RANK[b.status] ?? 9) || (b.seq || 0) - (a.seq || 0);
+const REFDES_RE = /\b(?:U\d{1,3}|IC\d{1,2}|FB\d{1,2}|R\d{1,4}|C\d{1,4}|J\d{1,3}|D\d{1,3}|Q\d{1,3}|L\d{1,3}|XTAL\d?|FPGA)\b/gi;
+const CHAN_RE = /\b(?:BVU|SPR|RECU|FCU|ACU|SW|FW|HEATERS|SPARE|INT FAN)\b/gi;
+function repairText(r) { return [r.serial, r.unit, r.stage, r.status, r.symptom, r.cause, r.action, projName(r.projectId)].join(' '); }
+const tokensOf = (r, re) => [...new Set((((r.symptom || '') + ' ' + (r.cause || '') + ' ' + (r.action || '')).match(re) || []).map(x => x.toUpperCase()))];
+function serialCounts(list) { const m = new Map(); for (const r of list) m.set(r.serial, (m.get(r.serial) || 0) + 1); return m; }
+function topTokens(list, re, min = 2, max = 12) { const m = new Map(); for (const r of list) for (const t of tokensOf(r, re)) m.set(t, (m.get(t) || 0) + 1); return [...m].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max); }
+function repairScope() { return D.repairs.filter(r => ui.rProject === 'all' || r.projectId === ui.rProject); }
+function repairsFiltered() {
+  return repairScope().filter(r => (ui.rFilter === 'all' || (ui.rFilter === 'open' ? R_OPEN(r.status) : r.status === ui.rFilter)) && (!ui.rSerial || r.serial === ui.rSerial) && matchQ(repairText(r)));
+}
+function repairCard(r, n) {
+  const tag = (t, cls = '', attrs = '') => `<span class="tag2 ${cls}" ${attrs}>${t}</span>`;
+  return `<div class="rc ${r.status === 'DONE' ? 'done' : ''}"><div class="rc-h">${statusSelect(r)}<span class="sn mono" dir="ltr" data-act="rSerial" data-s="${esc(r.serial)}" title="כל התיקונים של הכרטיס">${esc(r.serial)}</span>${r.unit ? tag('יחידה ' + esc(r.unit)) : ''}${r.stage ? tag(esc(r.stage)) : ''}${n > 1 ? tag('חוזר · ' + n, 'rep', `data-act="rSerial" data-s="${esc(r.serial)}" title="הכרטיס תוקן ${n} פעמים"`) : ''}<span class="grow"></span>${r.date ? `<span class="due">${fmtDate(r.date)}</span>` : ''}<button class="btn small ghost" data-act="quickRepair" data-id="${r.id}">עדכון</button></div>
+  <div class="rc-b" data-act="editRepair" data-id="${r.id}"><div><span class="lbl">תקלה</span>${esc(r.symptom)}</div>${r.cause ? `<div><span class="lbl">זיהוי</span>${esc(r.cause)}</div>` : ''}${r.action ? `<div><span class="lbl">טיפול</span>${esc(r.action)}</div>` : ''}${r.netCable ? `<div><span class="lbl">כבל רשת</span>${esc(r.netCable)}</div>` : ''}${lastLog(r)}</div></div>`;
+}
+function viewRepairs() {
+  const scope = repairScope(), sc = serialCounts(scope), list = repairsFiltered();
+  const n = s => scope.filter(r => r.status === s).length, open = scope.filter(r => R_OPEN(r.status)).length;
+  const kpi = (v, l, f) => `<div class="kpi ${f && ui.rFilter === f && !ui.rSerial ? 'on' : ''}" ${f ? `data-act="rFilter" data-f="${f}"` : ''}><b>${v}</b><span>${l}</span></div>`;
+  let h = `<div class="kpis">${kpi(open, 'פתוחים', 'open')}${kpi(n('DONE'), 'תוקנו (DONE)', 'DONE')}${kpi(n('FAILED'), 'נכשלו (FAILED)', 'FAILED')}${kpi(scope.length, 'תיקונים בסך הכול', 'all')}${kpi(sc.size, 'כרטיסים')}${kpi([...sc.values()].filter(x => x > 1).length, 'כרטיסים שחזרו')}</div>`;
+  const projs = [...new Set(D.repairs.map(r => r.projectId))].filter(Boolean);
+  h += `<div class="toolbar"><button class="btn primary" data-act="newRepair">+ תיקון</button><div class="seg"><button data-act="rMode" data-m="list" class="${ui.rMode === 'list' ? 'on' : ''}">רשימה</button><button data-act="rMode" data-m="card" class="${ui.rMode === 'card' ? 'on' : ''}">לפי כרטיס</button></div>`;
+  h += [['open', 'פתוחים'], ['all', 'הכול'], ['DONE', 'DONE'], ['FAILED', 'FAILED']].map(([f, l]) => `<button class="chip ${ui.rFilter === f ? 'on' : ''}" data-act="rFilter" data-f="${f}">${l}</button>`).join('');
+  if (projs.length > 1 || (ui.rProject !== 'all')) h += `<select class="btn" data-act="rProject" aria-label="פרויקט"><option value="all">כל הפרויקטים</option>${projectsSorted().filter(p => projs.includes(p.id)).map(p => `<option value="${p.id}" ${ui.rProject === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  if (ui.rSerial) h += `<button class="chip on" data-act="rSerial" data-s="${esc(ui.rSerial)}">כרטיס <span dir="ltr">${esc(ui.rSerial)}</span> ✕</button>`;
+  h += `<span style="flex:1"></span><button class="btn" data-act="exportRepairs">ייצוא ל-Excel (CSV)</button></div>`;
+  const hot = topTokens(scope, REFDES_RE), ch = topTokens(scope, CHAN_RE);
+  const chips = arr => arr.map(([t, c]) => `<button class="chip ${ui.q.toUpperCase() === t ? 'on' : ''}" data-act="rHot" data-q="${esc(t)}"><span dir="ltr">${esc(t)}</span> · ${c}</button>`).join('');
+  if (hot.length || ch.length) h += `<details class="hotbox" ${(ui.rHotOpen ?? !isMobile()) ? 'open' : ''}><summary data-act="rHotToggle">מה חוזר בתקלות</summary>${hot.length ? `<div class="hot"><span class="lbl">רכיבים</span>${chips(hot)}</div>` : ''}${ch.length ? `<div class="hot"><span class="lbl">ערוצים</span>${chips(ch)}</div>` : ''}</details>`;
+  if (!list.length) return h + `<div class="empty">${scope.length ? 'אין תיקונים שמתאימים לסינון' : 'עדיין אין תיקונים. לוחצים "+ תיקון"'}</div>`;
+  if (ui.rMode === 'card') {
+    const m = new Map(); for (const r of list) { if (!m.has(r.serial)) m.set(r.serial, []); m.get(r.serial).push(r); }
+    const gs = [...m].map(([s, rs]) => ({ s, rs: rs.sort((a, b) => (a.seq || 0) - (b.seq || 0)), open: rs.some(r => R_OPEN(r.status)) }));
+    gs.sort((a, b) => (b.open - a.open) || (b.rs.length - a.rs.length) || a.s.localeCompare(b.s));
+    return h + gs.map(g => { const units = [...new Set(g.rs.map(r => r.unit).filter(Boolean))]; return `<div class="group"><div class="group-h"><span class="name mono" dir="ltr">${esc(g.s)}</span>${units.length ? `<span class="code">יחידה ${esc(units.join(', '))}</span>` : ''}<span class="meta">${g.rs.length} תיקונים</span><span style="flex:1"></span><button class="btn small ghost" data-act="newRepair" data-serial="${esc(g.s)}">+ תיקון לכרטיס</button></div>${g.rs.map(r => repairCard(r, 0)).join('')}</div>`; }).join('');
+  }
+  return h + `<div class="group">${list.sort(rSort).map(r => repairCard(r, sc.get(r.serial))).join('')}</div>`;
+}
+function editRepair(r, preset = {}) {
+  const isNew = !r, last = D.repairs.slice().sort((a, b) => (b.seq || 0) - (a.seq || 0))[0];
+  r = r || { id: uid('r'), projectId: preset.projectId || (ui.rProject !== 'all' ? ui.rProject : last?.projectId || ''), serial: preset.serial || '', unit: '', date: today(), stage: '', status: 'DEBUG', symptom: '', cause: '', action: '', netCable: '', log: [], created: stamp() };
+  openForm({
+    title: isNew ? 'תיקון חדש' : 'תיקון · ' + r.serial, values: r,
+    fields: [[{ key: 'serial', label: 'מספר כרטיס', required: true, dir: 'ltr' }, { key: 'unit', label: 'מספר יחידה', dir: 'ltr' }],
+      [{ key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }, { key: 'date', label: 'תאריך', type: 'date' }],
+      [{ key: 'stage', label: 'שלב / מקור', hint: 'למשל: אחרי ייצור, אחרי ESS, אחרי הרעדה, חזרה מהשטח' }, { key: 'projectId', label: 'פרויקט', type: 'project' }],
+      { key: 'symptom', label: 'תיאור התקלה', type: 'textarea', required: true },
+      { key: 'cause', label: 'זיהוי הבעיה', type: 'textarea' },
+      { key: 'action', label: 'טיפול / הערות', type: 'textarea' },
+      { key: 'netCable', label: 'כבל רשת בבדיקה', type: 'select', options: [['', '—'], ['כן', 'כן'], ['לא', 'לא']] }],
+    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div>`,
+      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
+    onSave: v => {
+      const prev = r.status;
+      if (!isNew && v.status !== prev) addLog(r, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
+      Object.assign(r, v, { date: v.date || '' }); touch(r);
+      if (isNew) { r.seq = Math.max(0, ...D.repairs.map(x => x.seq || 0)) + 1; D.repairs.push(r); }
+      commit(); toast(isNew ? 'התיקון נוסף' : 'נשמר');
+    },
+    onDelete: isNew ? null : () => { removeRec(D.repairs, r); commit(); }
+  });
+}
+function exportRepairsCsv() {
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [['פרויקט', 'מספר כרטיס', 'מספר יחידה', 'תאריך', 'שלב / מקור', 'סטטוס', 'תיאור התקלה', 'זיהוי הבעיה', 'טיפול / הערות', 'כבל רשת בבדיקה', 'עדכון אחרון']];
+  for (const r of repairScope().sort(rSort)) { const l = (r.log || []).filter(e => !e.from).pop(); rows.push([projName(r.projectId), r.serial, r.unit, fmtDate(r.date), r.stage, r.status, r.symptom, r.cause, r.action, r.netCable, l ? fmtWhen(l.at) + ' ' + l.text : '']); }
+  download(`repairs-${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+}
+
 /* ================= Export / import ================= */
 function exportCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -980,7 +1084,7 @@ document.addEventListener('click', async e => {
   if (!el || el.tagName === 'SELECT' || el.tagName === 'FORM' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return;
   const d = el.dataset, find = (arr, id) => arr.find(x => x.id === id);
   switch (d.act) {
-    case 'view': ui.view = d.v; ui.openProject = null; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'view': ui.view = d.v; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'openProject': ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'more': moreSheet(); break;
     case 'mode': ui.mode = d.m; render(); break;
@@ -990,6 +1094,16 @@ document.addEventListener('click', async e => {
     case 'newTask': editTask(null, d.p); break;
     case 'editTask': editTask(find(D.tasks, d.id)); break;
     case 'quickUpdate': e.stopPropagation(); quickUpdate(find(D.tasks, d.id)); break;
+    case 'newRepair': editRepair(null, { projectId: d.p, serial: d.serial }); break;
+    case 'editRepair': editRepair(find(D.repairs, d.id)); break;
+    case 'quickRepair': { e.stopPropagation(); const r = find(D.repairs, d.id); quickUpdate(r, r.serial + ' · ' + r.symptom); break; }
+    case 'rFilter': ui.rFilter = d.f; render(); break;
+    case 'rMode': ui.rMode = d.m; render(); break;
+    case 'rHotToggle': e.preventDefault(); ui.rHotOpen = !(ui.rHotOpen ?? !isMobile()); render(); break;
+    case 'rSerial': e.stopPropagation(); ui.rSerial = ui.rSerial === d.s ? '' : d.s; if (ui.rSerial) ui.rFilter = 'all'; ui.view = 'repairs'; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'rHot': ui.q = d.q; $('#q').value = d.q; ui.rFilter = 'all'; ui.rSerial = ''; render(); break;
+    case 'openRepairs': ui.view = 'repairs'; ui.rProject = d.p; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'exportRepairs': exportRepairsCsv(); break;
     case 'newProject': editProject(null); break;
     case 'editProject': editProject(find(D.projects, d.id)); break;
     case 'newMilestone': editMilestone(find(D.projects, d.id)); break;
@@ -1029,7 +1143,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
-  if (d.act === 'setStatus') { const t = D.tasks.find(x => x.id === d.id); if (t) setStatus(t, el.value); }
+  if (d.act === 'setStatus') { const t = D.tasks.find(x => x.id === d.id) || D.repairs.find(x => x.id === d.id); if (t) setStatus(t, el.value); }
+  else if (d.act === 'rProject') { ui.rProject = el.value; render(); }
   else if (d.act === 'filterProject') { ui.project = el.value; render(); }
   else if (d.act === 'checkItem') { const c = D.checklists.find(x => x.id === d.c), i = c?.items.find(x => x.id === d.i); if (i) { i.done = el.checked; touch(c); commit(); } }
   else if (d.act === 'msDone') { const p = D.projects.find(x => x.id === d.p), m = p?.milestones.find(x => x.id === d.m); if (m) { m.done = el.checked; if (m.done) p.journal.push({ id: uid('j'), at: stamp(), text: `הושלמה אבן דרך: ${m.name}` }); touch(p); commit(); } }
@@ -1052,7 +1167,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && t.id === 'q') { t.value = ''; ui.q = ''; renderMain(); t.blur(); }
 });
 $('#q').addEventListener('input', e => { ui.q = e.target.value; renderMain(); });
-$('#fab').addEventListener('click', () => editTask(null));
+$('#fab').addEventListener('click', () => ui.view === 'repairs' ? editRepair(null) : editTask(null));
 document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-drag]'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop]'); if (col) { e.preventDefault(); col.classList.add('drop'); } });
 document.addEventListener('dragleave', e => { const col = e.target.closest?.('[data-drop]'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('drop'); });
