@@ -483,7 +483,9 @@ async function useFolder(root) {
   S.fs.fh = fh;
   if (txt.trim()) D = mergeData(readCache() || emptyData(), JSON.parse(txt));
   else D = readCache() || D;
+  const imported = await importDropbox();
   await writeLocalFile();
+  if (imported) { S.changeRev++; setTimeout(() => toast('נקלטו עדכונים שהוכנו מראש (import.json)'), 600); }
   S.fs.needsPermission = false; S.fs.error = '';
   await idbSet('root', root);
 }
@@ -503,8 +505,18 @@ async function dailyBackup() {
     const w = await (await b.getFileHandle(name, { create: true })).createWritable(); await w.write(prev); await w.close();
   } catch (e) { console.warn('backup', e); }
 }
+/* Drop-box for agents: data/local/import.json (same schema, may be partial) is merged once and then deleted. */
+async function importDropbox() {
+  try {
+    const dir = await subdir(S.fs.dataDir, 'local'); if (!dir || !(await fileExists(dir, 'import.json'))) return false;
+    const txt = await readFileText(await dir.getFileHandle('import.json'));
+    if (txt.trim()) D = mergeData(D, JSON.parse(txt));
+    await dir.removeEntry('import.json'); return true;
+  } catch (e) { console.warn('import', e); return false; }
+}
 async function checkLocalFile() {
   const f = S.fs; if (!f.fh || S.fsDirty) return;
+  if (f.dataDir && await importDropbox()) { markChanged(); render(); toast('נקלטו עדכונים שהוכנו מראש (import.json)'); return; }
   try {
     const file = await f.fh.getFile();
     if (file.lastModified > f.lastMod) {
