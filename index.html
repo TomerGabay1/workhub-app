@@ -217,6 +217,7 @@ table.t tr:last-child td { border-bottom: 0; }
 .md { line-height: 1.6; color: var(--ink); overflow-wrap: anywhere; }
 .md h1 { font-size: 20px; margin: 4px 0 12px; } .md h2 { font-size: 17px; margin: 18px 0 8px; } .md h3 { font-size: 15px; margin: 14px 0 6px; } .md h4 { font-size: 14px; margin: 12px 0 6px; }
 .md p { margin: 6px 0; } .md ul, .md ol { margin: 6px 0; padding-inline-start: 22px; }
+.agent-link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; direction: ltr; unicode-bidi: isolate; }
 .md .tbl { overflow-x: auto; margin: 10px 0; -webkit-overflow-scrolling: touch; }
 .md table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .md th, .md td { border: 1px solid var(--line); padding: 6px 8px; text-align: start; vertical-align: top; overflow-wrap: normal; word-break: normal; }
@@ -371,7 +372,7 @@ function adoptExternal(incoming, snap) {
 }
 
 let D = emptyData();
-let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '' }, loadUi());
+let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '', rTok: '' }, loadUi());
 ui.q = '';
 function loadUi() { try { return JSON.parse(localStorage.getItem(LS_UI) || '{}'); } catch { return {}; } }
 function saveUi() { try { const { q, ...rest } = ui; localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
@@ -588,7 +589,7 @@ const Files = {
       if (base) { const parts = rel.split('/'), name = parts.pop(); const d = await this._dirFrom(base, parts.join('/')); blob = await (await d.getFileHandle(name)).getFile(); }
       else { const c = ghCfg(); blob = await ghBlob(k ? c.kRepo : c.repo, rel); }
       const name = rel.split('/').pop();
-      if (/\.md$/i.test(name)) { if (pre) pre.close(); showDoc(name, await blob.text()); return; }
+      if (/\.md$/i.test(name)) { if (pre) pre.close(); const txt = await blob.text(); if (name === 'SKILL.md') { const fm = txt.match(/^---\n([\s\S]*?)\n---\n?/); const desc = fm && (fm[1].match(/^description:\s*(.*)$/m) || [])[1]; showDoc(rel.split('/').slice(-2, -1)[0], (desc ? '> ' + desc + '\n\n' : '') + (fm ? txt.slice(fm[0].length) : txt)); } else showDoc(name, txt); return; }
       const type = /\.pdf$/i.test(name) ? 'application/pdf' : blob.type;
       const url = URL.createObjectURL(type ? new Blob([blob], { type }) : blob);
       if (viewable) { if (pre) pre.location.href = url; else window.open(url, '_blank'); } else { const a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
@@ -623,7 +624,7 @@ function md(src) {
     }
     if (/^\s*>/.test(l)) { let q = ''; while (i < lines.length && /^\s*>/.test(lines[i])) q += lines[i++].replace(/^\s*>\s?/, '') + ' '; h += `<blockquote dir="auto">${mdInline(q)}</blockquote>`; continue; }
     if (/^\s*([-*]|\d+\.)\s+/.test(l)) {
-      const ordered = /^\s*\d+\./.test(l); h += ordered ? '<ol>' : '<ul>';
+      const ordered = /^\s*\d+\./.test(l); h += ordered ? '<ol dir="auto">' : '<ul dir="auto">';
       while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) { let item = lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, ''); item = item.replace(/^\[( |x)\]\s*/i, m => /x/i.test(m) ? '☑ ' : '☐ '); h += `<li dir="auto">${mdInline(item)}</li>`; }
       h += ordered ? '</ol>' : '</ul>'; continue;
     }
@@ -873,6 +874,22 @@ async function loadKnowledge() {
     }
     const txt = await Files.readText(map[ui.kTab], true);
     el.innerHTML = txt ? `<div class="md">${md(txt)}</div>` : 'הקובץ לא נמצא.';
+    if (txt && ui.kTab === 'agents') {
+      const skills = new Set((await Files.list('skills', true).catch(() => [])).filter(x => x.kind === 'dir').map(x => x.name));
+      if (skills.size) {
+        const re = new RegExp('(^|[^a-z-])(' + [...skills].sort((a, b) => b.length - a.length).map(x => x.replace(/[-]/g, '\\-')).join('|') + ')(?![a-z-])', 'g');
+        el.querySelectorAll('.md td, .md li').forEach(node => {
+          for (const t of [...node.childNodes]) {
+            if (t.nodeType !== 3 && t.tagName !== 'CODE') continue;
+            const src = t.textContent; if (!re.test(src)) continue; re.lastIndex = 0;
+            const span = document.createElement('span');
+            span.innerHTML = esc(src).replace(re, (all, pre, m) => `${pre}<button class="agent-link" data-act="openKFile" data-path="skills/${m}/SKILL.md" title="פתיחת ההוראות המלאות של הסוכן">${m}</button>`);
+            t.replaceWith(...span.childNodes);
+          }
+        });
+        el.insertAdjacentHTML('afterbegin', `<div class="banner" style="margin-bottom:12px"><span>לחיצה על שם של סוכן פותחת את ההוראות המלאות שלו: מה הוא בודק, אילו קלטים הוא צריך ואיך נראה הדוח.</span></div>`);
+      }
+    }
   } catch (e) { el.textContent = 'שגיאה: ' + e.message; }
 }
 
@@ -966,7 +983,8 @@ function editProject(p) {
     title: isNew ? 'פרויקט חדש' : 'עריכת פרויקט', values: p,
     fields: [[{ key: 'name', label: 'שם הפרויקט', required: true }, { key: 'code', label: 'מק"ט פרויקט (פריוריטי)', dir: 'ltr' }],
       [{ key: 'state', label: 'מצב', type: 'select', options: Object.entries(PSTATES) }, { key: 'repoFolder', label: 'תיקייה במאגר', hint: 'שם התיקייה ב-work-hub/projects, למשל PDU', dir: 'ltr' }],
-      { key: 'notes', label: 'הערות', type: 'textarea' }],
+      { key: 'notes', label: 'הערות', type: 'textarea' },
+      { key: 'refGroups', label: 'קבוצות רכיבים לניתוח תקלות', type: 'textarea', hint: 'שורה לכל קבוצה: שם, נקודתיים ורשימת רכיבים. למשל: FPGA (U26): U26, FB1, FB2, FB3, FPGA' }],
     onSave: v => { Object.assign(p, v); touch(p); if (isNew) D.projects.push(p); delete fileCache[p.repoFolder]; commit(); },
     onDelete: isNew ? null : () => { const n = D.tasks.filter(t => t.projectId === p.id).length; if (n && !confirm(`לפרויקט יש ${n} משימות. הן יישארו בלי פרויקט. להמשיך?`)) return; removeRec(D.projects, p); ui.view = 'projects'; commit(); }
   });
@@ -1015,11 +1033,16 @@ const REFDES_RE = /\b(?:U\d{1,3}|IC\d{1,2}|FB\d{1,2}|R\d{1,4}|C\d{1,4}|J\d{1,3}|
 const CHAN_RE = /\b(?:BVU|SPR|RECU|FCU|ACU|SW|FW|HEATERS|SPARE|INT FAN)\b/gi;
 function repairText(r) { return [r.serial, r.unit, r.stage, r.status, r.symptom, r.cause, r.action, projName(r.projectId)].join(' '); }
 const tokensOf = (r, re) => [...new Set((((r.symptom || '') + ' ' + (r.cause || '') + ' ' + (r.action || '')).match(re) || []).map(x => x.toUpperCase()))];
+/* Per-project component groups, e.g. "FPGA (U26): U26, FB1, FB2, FB3, FPGA" — counted as one item in the recurring-failure analysis. */
+function refGroups(pid) { const m = new Map(); for (const line of String(proj(pid)?.refGroups || '').split('\n')) { const i = line.indexOf(':'); if (i < 1) continue; const name = line.slice(0, i).trim(); for (const x of line.slice(i + 1).split(/[,;\s]+/)) if (x.trim()) m.set(x.trim().toUpperCase(), name); } return m; }
+function groupMembers(name) { const out = new Set(); for (const p of D.projects) for (const [ref, g] of refGroups(p.id)) if (g === name) out.add(ref); return [...out]; }
+function partTokens(r) { const g = refGroups(r.projectId); return [...new Set(tokensOf(r, REFDES_RE).map(t => g.get(t) || t))]; }
+function rTokens(r) { return new Set([...partTokens(r), ...tokensOf(r, CHAN_RE)]); }
 function serialCounts(list) { const m = new Map(); for (const r of list) m.set(r.serial, (m.get(r.serial) || 0) + 1); return m; }
-function topTokens(list, re, min = 2, max = 12) { const m = new Map(); for (const r of list) for (const t of tokensOf(r, re)) m.set(t, (m.get(t) || 0) + 1); return [...m].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max); }
+function topTokens(list, fn, min = 2, max = 12) { const m = new Map(); for (const r of list) for (const t of fn(r)) m.set(t, (m.get(t) || 0) + 1); return [...m].filter(([, n]) => n >= min).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, max); }
 function repairScope() { return D.repairs.filter(r => ui.rProject === 'all' || r.projectId === ui.rProject); }
 function repairsFiltered() {
-  return repairScope().filter(r => (ui.rFilter === 'all' || (ui.rFilter === 'open' ? R_OPEN(r.status) : r.status === ui.rFilter)) && (!ui.rSerial || r.serial === ui.rSerial) && matchQ(repairText(r)));
+  return repairScope().filter(r => (ui.rFilter === 'all' || (ui.rFilter === 'open' ? R_OPEN(r.status) : r.status === ui.rFilter)) && (!ui.rSerial || r.serial === ui.rSerial) && (!ui.rTok || rTokens(r).has(ui.rTok)) && matchQ(repairText(r)));
 }
 function repairCard(r, n) {
   const tag = (t, cls = '', attrs = '') => `<span class="tag2 ${cls}" ${attrs}>${t}</span>`;
@@ -1035,10 +1058,11 @@ function viewRepairs() {
   h += `<div class="toolbar"><button class="btn primary" data-act="newRepair">+ תיקון</button><div class="seg"><button data-act="rMode" data-m="list" class="${ui.rMode === 'list' ? 'on' : ''}">רשימה</button><button data-act="rMode" data-m="card" class="${ui.rMode === 'card' ? 'on' : ''}">לפי כרטיס</button></div>`;
   h += [['open', 'פתוחים'], ['all', 'הכול'], ['DONE', 'DONE'], ['FAILED', 'FAILED']].map(([f, l]) => `<button class="chip ${ui.rFilter === f ? 'on' : ''}" data-act="rFilter" data-f="${f}">${l}</button>`).join('');
   if (projs.length > 1 || (ui.rProject !== 'all')) h += `<select class="btn" data-act="rProject" aria-label="פרויקט"><option value="all">כל הפרויקטים</option>${projectsSorted().filter(p => projs.includes(p.id)).map(p => `<option value="${p.id}" ${ui.rProject === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
+  if (ui.rTok) h += `<button class="chip on" data-act="rTok" data-t="${esc(ui.rTok)}"><span dir="ltr">${esc(ui.rTok)}</span> ✕</button>`;
   if (ui.rSerial) h += `<button class="chip on" data-act="rSerial" data-s="${esc(ui.rSerial)}">כרטיס <span dir="ltr">${esc(ui.rSerial)}</span> ✕</button>`;
   h += `<span style="flex:1"></span><button class="btn" data-act="exportRepairs">ייצוא ל-Excel (CSV)</button></div>`;
-  const hot = topTokens(scope, REFDES_RE), ch = topTokens(scope, CHAN_RE);
-  const chips = arr => arr.map(([t, c]) => `<button class="chip ${ui.q.toUpperCase() === t ? 'on' : ''}" data-act="rHot" data-q="${esc(t)}"><span dir="ltr">${esc(t)}</span> · ${c}</button>`).join('');
+  const hot = topTokens(scope, partTokens), ch = topTokens(scope, r => tokensOf(r, CHAN_RE));
+  const chips = arr => arr.map(([t, c]) => { const mem = groupMembers(t); return `<button class="chip ${ui.rTok === t ? 'on' : ''}" data-act="rTok" data-t="${esc(t)}" ${mem.length ? `title="קבוצה: ${esc(mem.join(', '))}"` : ''}><span dir="ltr">${esc(t)}</span> · ${c}</button>`; }).join('');
   if (hot.length || ch.length) h += `<details class="hotbox" ${(ui.rHotOpen ?? !isMobile()) ? 'open' : ''}><summary data-act="rHotToggle">מה חוזר בתקלות</summary>${hot.length ? `<div class="hot"><span class="lbl">רכיבים</span>${chips(hot)}</div>` : ''}${ch.length ? `<div class="hot"><span class="lbl">ערוצים</span>${chips(ch)}</div>` : ''}</details>`;
   if (!list.length) return h + `<div class="empty">${scope.length ? 'אין תיקונים שמתאימים לסינון' : 'עדיין אין תיקונים. לוחצים "+ תיקון"'}</div>`;
   if (ui.rMode === 'card') {
@@ -1096,7 +1120,7 @@ document.addEventListener('click', async e => {
   if (!el || el.tagName === 'SELECT' || el.tagName === 'FORM' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return;
   const d = el.dataset, find = (arr, id) => arr.find(x => x.id === id);
   switch (d.act) {
-    case 'view': ui.view = d.v; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'view': ui.view = d.v; ui.openProject = null; ui.rSerial = ''; ui.rTok = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'openProject': ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'more': moreSheet(); break;
     case 'mode': ui.mode = d.m; render(); break;
@@ -1113,7 +1137,7 @@ document.addEventListener('click', async e => {
     case 'rMode': ui.rMode = d.m; render(); break;
     case 'rHotToggle': e.preventDefault(); ui.rHotOpen = !(ui.rHotOpen ?? !isMobile()); render(); break;
     case 'rSerial': e.stopPropagation(); ui.rSerial = ui.rSerial === d.s ? '' : d.s; if (ui.rSerial) ui.rFilter = 'all'; ui.view = 'repairs'; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
-    case 'rHot': ui.q = d.q; $('#q').value = d.q; ui.rFilter = 'all'; ui.rSerial = ''; render(); break;
+    case 'rTok': ui.rTok = ui.rTok === d.t ? '' : d.t; if (ui.rTok) ui.rFilter = 'all'; render(); break;
     case 'openRepairs': ui.view = 'repairs'; ui.rProject = d.p; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'exportRepairs': exportRepairsCsv(); break;
     case 'newProject': editProject(null); break;
