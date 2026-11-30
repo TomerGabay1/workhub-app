@@ -204,6 +204,13 @@ table.t tr:last-child td { border-bottom: 0; }
 .card2 .li .grow { flex: 1; min-width: 0; }
 .card2 .li .sub { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
 .age { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
+.card2 .li.more { justify-content: center; } .card2 .li.more .sub { color: var(--accent); margin: 0; text-align: center; }
+.star { border: 0; background: none; padding: 0 2px; font-size: 17px; line-height: 1; color: var(--ink-3); cursor: pointer; }
+.star.on { color: var(--s-wa); }
+.star:hover { color: var(--s-wa); }
+.fold { border: 0; background: none; padding: 0 2px; font-size: 14px; width: 22px; color: var(--ink-2); cursor: pointer; }
+.group.folded .group-h { border-bottom: 0; }
+mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .hello { margin: 0 0 14px; color: var(--ink-2); }
 .log { border-inline-start: 2px solid var(--line-2); margin: 8px 0 0; padding-inline-start: 12px; }
 .log .e { margin-bottom: 8px; }
@@ -268,7 +275,16 @@ table.t tr:last-child td { border-bottom: 0; }
   .bottomnav { display: flex; position: fixed; bottom: 0; left: 0; right: 0; background: var(--panel); border-top: 1px solid var(--line); z-index: 10; padding-bottom: env(safe-area-inset-bottom); }
   .bottomnav button { flex: 1; border: 0; background: transparent; padding: 10px 2px 12px; font-size: 12px; color: var(--ink-2); }
   .bottomnav button.on { color: var(--accent); font-weight: 700; }
-  .fab { display: block; position: fixed; left: 16px; bottom: 76px; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 28px; box-shadow: 0 6px 18px rgba(0,0,0,.25); z-index: 11; }
+  .fab { display: block; position: fixed; left: 16px; bottom: 76px; width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--accent); color: var(--accent-ink); font-size: 28px; box-shadow: 0 6px 18px rgba(0,0,0,.25); z-index: 11; transition: transform .2s ease, opacity .2s ease; }
+  .fab.hide { transform: translateY(140px); opacity: 0; pointer-events: none; }
+  /* tap targets: at least 36px high on the phone */
+  .chip { min-height: 36px; padding: 8px 13px; font-size: 13px; }
+  .st { min-height: 36px; padding: 8px 14px; }
+  .btn.small { min-height: 36px; padding: 8px 12px; }
+  .btn, select.btn, .quick select, .quick .btn { min-height: 40px; }
+  .seg button { min-height: 36px; }
+  .star { min-width: 36px; min-height: 36px; font-size: 20px; }
+  .fold { min-width: 36px; min-height: 36px; font-size: 16px; }
   .toast { bottom: 140px; left: 12px; right: 12px; }
   table.t { display: block; overflow-x: auto; }
 }
@@ -316,6 +332,9 @@ const today = () => ymd(new Date());
 const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const fmtDate = d => d ? d.slice(0, 10).split('-').reverse().join('.') : '';
 const fmtWhen = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? fmtDate(iso) : pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const dayDiff = iso => { if (!iso) return null; const s = String(iso), d = new Date(s.length <= 10 ? s + 'T00:00:00' : s); if (isNaN(d)) return null; const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
+const sinceLabel = iso => { const n = dayDiff(iso); return n == null ? '' : n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n + ' ימים'; };
+const BACKFILL_TS = '2026-11-29T00:00:00.000Z'; // records created before timestamps existed
 const daysSince = iso => { const d = new Date(iso); return isNaN(d) ? null : Math.floor((Date.now() - d.getTime()) / 864e5); };
 const normTs = s => { if (typeof s === 'string' && s.includes('T') && !/Z$|[+-]\d\d:\d\d$/.test(s)) { const d = new Date(s); if (!isNaN(d)) return d.toISOString(); } return s; };
 const looksLikePath = s => /^[a-zA-Z]:[\\/]|\\\\|^\/|[\\/].*[\\/]/.test(s || '');
@@ -341,7 +360,7 @@ function normalize(d) {
   }
   for (const c of d.checklists) if (!Array.isArray(c.items)) c.items = [];
   for (const r of d.repairs) if (!Array.isArray(r.log)) r.log = [];
-  for (const k of COLLS) for (const r of d[k]) { if (r.updated) r.updated = normTs(r.updated); if (r.created) r.created = normTs(r.created); }
+  for (const k of COLLS) for (const r of d[k]) { if (r.updated) r.updated = normTs(r.updated); if (r.created) r.created = normTs(r.created); if (!r.created) r.created = BACKFILL_TS; if (!r.updated) r.updated = r.created; }
   d.schema = 'workhub/2';
   return d;
 }
@@ -378,10 +397,10 @@ function adoptExternal(incoming, snap) {
 }
 
 let D = emptyData();
-let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '', rTok: '' }, loadUi());
+let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '', rTok: '', folded: [] }, loadUi());
 ui.q = '';
 function loadUi() { try { return JSON.parse(localStorage.getItem(LS_UI) || '{}'); } catch { return {}; } }
-function saveUi() { try { const { q, ...rest } = ui; localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
+function saveUi() { try { const { q, searchAll, recentMore, ...rest } = ui; localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
 
 /* ================= Storage ================= */
 const fsSupported = 'showDirectoryPicker' in window;
@@ -707,8 +726,52 @@ function banner() {
   if (ghOn() && S.gh.error) return `<div class="banner warn"><span style="flex:1">סנכרון GitHub: ${esc(S.gh.error)}</span><button class="btn" data-act="syncNow">נסה שוב</button></div>`;
   return '';
 }
+/* ================= Global search ================= */
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hl(v) { const s = String(v ?? ''), q = ui.q.trim(); if (!q) return esc(s); return s.split(new RegExp('(' + reEsc(q) + ')', 'gi')).map((x, i) => i % 2 ? `<mark>${esc(x)}</mark>` : esc(x)).join(''); }
+function snip(...vals) { const q = ui.q.trim().toLowerCase(); for (const v of vals) { const s = String(v || ''), i = s.toLowerCase().indexOf(q); if (i >= 0) { const a = Math.max(0, i - 50), b = Math.min(s.length, i + q.length + 70); return (a ? '…' : '') + hl(s.slice(a, b)) + (b < s.length ? '…' : ''); } } return ''; }
+const searchFiles = { at: 0, list: null, loading: null };
+async function loadSearchFiles() {
+  if (searchFiles.list && Date.now() - searchFiles.at < 10 * 60e3) return searchFiles.list;
+  if (searchFiles.loading) return searchFiles.loading;
+  searchFiles.loading = (async () => {
+    const out = [];
+    if (Files.knowledgeAvailable()) { for (const [rel, depth] of [['knowledge', 3], ['checklists', 1], ['skills', 1], ['career', 1]]) for (const f of await Files.walk(rel, true, depth).catch(() => [])) out.push({ path: f, k: true }); }
+    if (Files.available()) for (const f of await Files.walk('projects', false, 3).catch(() => [])) out.push({ path: f, k: false });
+    searchFiles.list = out; searchFiles.at = Date.now(); searchFiles.loading = null; return out;
+  })();
+  return searchFiles.loading;
+}
+function fileResults() {
+  const q = ui.q.trim().toLowerCase(), list = (searchFiles.list || []).filter(f => f.path.toLowerCase().includes(q));
+  if (!list.length) return '';
+  return `<div class="card2"><h3><span>קבצים</span><span class="count">${list.length}</span></h3>${list.slice(0, 25).map(f => { const parts = f.path.split('/'), name = parts.pop(); return `<div class="li" data-act="${f.k ? 'openKFile' : 'openFile'}" data-path="${esc(f.path)}"><div class="grow"><div dir="auto">${hl(name)}</div><div class="sub" dir="ltr" style="text-align:right">${esc((f.k ? 'engineering-os/' : 'work-hub/') + parts.join('/'))}</div></div></div>`; }).join('')}</div>`;
+}
+function viewSearch() {
+  const q = ui.q.trim(), sec = [], more = (n, v) => n > 30 ? `<div class="li more" data-act="searchOpen" data-v="${v}"><div class="grow sub">לכל ${n} התוצאות בדף</div></div>` : '';
+  const group = (title, list, row, v) => { if (list.length) sec.push(`<div class="card2"><h3><span>${title}</span><span class="count">${list.length}</span></h3>${list.slice(0, 30).map(row).join('')}${v ? more(list.length, v) : ''}</div>`); };
+  const tasks = D.tasks.filter(t => matchQ(t.title, t.notes, projName(t.projectId), (t.log || []).map(e => e.text).join(' '))).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || (b.updated || '').localeCompare(a.updated || ''));
+  group('משימות', tasks, t => `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${hl(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}${matchQ(t.title) ? '' : ' · ' + snip(t.notes, (t.log || []).map(e => e.text).join(' · '), projName(t.projectId))}</div></div></div>`, 'tasks');
+  const reps = D.repairs.filter(r => matchQ(repairText(r))).sort(rSort);
+  group('תיקוני כרטיסים', reps, r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${hl(r.serial)}</span> · ${hl(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}${matchQ(r.serial, r.symptom) ? '' : ' · ' + snip(r.cause, r.action, r.unit, r.stage)}</div></div></div>`, 'repairs');
+  group('פרויקטים', D.projects.filter(p => matchQ(p.name, p.code, p.notes, (p.journal || []).map(e => e.text).join(' '))), p => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${hl(p.name)}</div><div class="sub">${PSTATES[p.state] || ''}${matchQ(p.name) ? '' : ' · ' + snip(p.notes, (p.journal || []).map(e => e.text).join(' · '))}</div></div></div>`);
+  group('לקחים', D.lessons.filter(l => matchQ(l.title, l.problem, l.cause, l.fix, l.rule, (l.tags || []).join(' '))), l => `<div class="li" data-act="editLesson" data-id="${l.id}"><div class="grow"><div>${hl(l.title)}</div><div class="sub">${esc(projName(l.projectId))}${matchQ(l.title) ? '' : ' · ' + snip(l.rule, l.problem, l.cause, l.fix)}</div></div></div>`);
+  group('פריטים', D.parts.filter(x => matchQ(x.pn, x.description, x.kind, x.notes)), x => `<div class="li" data-act="editPart" data-id="${x.id}"><div class="grow"><div>${hl(x.pn)}</div><div class="sub">${esc(x.kind || '')}${x.description ? ' · ' + (snip(x.description) || esc(String(x.description).slice(0, 100))) : ''}</div></div></div>`);
+  group('הישגים', D.achievements.filter(a => matchQ(a.title, a.details)), a => `<div class="li" data-act="editAch" data-id="${a.id}"><div class="grow"><div>${hl(a.title)}</div>${a.details ? `<div class="sub">${snip(a.details) || esc(a.details.slice(0, 120))}</div>` : ''}</div></div>`);
+  group("צ'קליסטים", D.checklists.filter(c => matchQ(c.name, c.items.map(i => i.text).join(' '))), c => `<div class="li" data-act="editChecklist" data-id="${c.id}"><div class="grow"><div>${hl(c.name)}</div><div class="sub">${snip(c.items.map(i => i.text).join(' · '))}</div></div></div>`);
+  const n = sec.length;
+  let h = `<p class="hello">חיפוש בכל האפליקציה: <b>${esc(q)}</b> · Escape לניקוי</p><div class="cards" id="sres">${sec.join('')}<div id="sfiles" style="display:contents">${searchFiles.list ? fileResults() : ''}</div></div>`;
+  if (!n && searchFiles.list && !fileResults()) h += `<div class="empty">לא נמצא כלום.</div>`;
+  if (!searchFiles.list && (Files.available() || Files.knowledgeAvailable())) h += `<div class="sub" id="sload" style="margin-top:10px">מחפש גם בשמות הקבצים…</div>`;
+  return h;
+}
 function renderMain() {
   let h;
+  if (ui.searchAll && ui.q.trim().length >= 2) {
+    $('#title').textContent = 'חיפוש'; $('#content').innerHTML = banner() + viewSearch();
+    if (!searchFiles.list && (Files.available() || Files.knowledgeAvailable())) loadSearchFiles().then(() => { if (!(ui.searchAll && ui.q.trim().length >= 2)) return; const el = $('#sfiles'); if (el) el.innerHTML = fileResults(); $('#sload')?.remove(); });
+    return;
+  }
   switch (ui.view) {
     case 'project': h = viewProject(); break;
     case 'tasks': h = viewTasks(); break;
@@ -732,34 +795,42 @@ function statusSelect(t) { return `<select class="st" data-s="${t.status}" data-
 function dueChip(t) { if (!t.due) return ''; const over = t.status !== 'DONE' && t.due < today(); return `<span class="due ${over ? 'over' : ''}" title="תאריך יעד">${fmtDate(t.due)}</span>`; }
 function lastLog(t) { const l = (t.log || []).filter(e => !e.from).pop(); return l ? `<div class="notes">עדכון אחרון (${fmtWhen(l.at)}): ${esc(l.text)}</div>` : ''; }
 function taskRow(t) {
-  return `<div class="row ${t.status === 'DONE' ? 'done' : ''}">${statusSelect(t)}<div><div class="title" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}${lastLog(t)}</div><div class="side-meta">${t.priority ? `<span class="prio p${t.priority}" title="עדיפות ${t.priority}"></span>` : ''}${dueChip(t)}<button class="btn small ghost" data-act="quickUpdate" data-id="${t.id}">עדכון</button></div></div>`;
+  return `<div class="row ${t.status === 'DONE' ? 'done' : ''}">${statusSelect(t)}<div><div class="title" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}${lastLog(t)}</div><div class="side-meta">${t.status !== 'DONE' ? starBtn(t) : ''}${t.priority ? `<span class="prio p${t.priority}" title="עדיפות ${t.priority}"></span>` : ''}${dueChip(t)}<button class="btn small ghost" data-act="quickUpdate" data-id="${t.id}">עדכון</button></div></div>`;
 }
 function quickAdd(preset) { return `<form class="quick" data-act="quick"><input name="qt" placeholder="משימה חדשה… (Enter להוספה)" autocomplete="off"><select name="qp" aria-label="פרויקט">${projectOptions(preset)}</select><select name="qs" aria-label="סטטוס">${STATUSES.map(s => `<option ${s === 'NOT STARTED' ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn primary">הוסף</button></form>`; }
 function miniTask(t, extra = '') { return `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${esc(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}</div></div>${extra}</div>`; }
 
+const SYS_JOURNAL = /^(נקלט מתיקיית|אוחד עם|הפרויקט נפתח|בניתוח תקלות:)/; // bookkeeping entries, not work updates
 function viewToday() {
   const t = today(), in7 = addDays(t, 7), in30 = addDays(t, 30), open = D.tasks.filter(x => x.status !== 'DONE' && x.status !== 'FAILED');
   const overdue = open.filter(x => x.due && x.due < t).sort((a, b) => a.due.localeCompare(b.due));
   const week = open.filter(x => x.due && x.due >= t && x.due <= in7).sort((a, b) => a.due.localeCompare(b.due));
-  const stuck = open.filter(x => x.status === 'DEBUG' || x.status === 'WAITING').sort((a, b) => (a.updated || '').localeCompare(b.updated || ''));
+  const stuck = open.filter(x => x.status === 'DEBUG' || x.status === 'WAITING').sort((a, b) => (statusSince(a) || '9').localeCompare(statusSince(b) || '9'));
+  const pr = x => x.priority || 9, rankSt = x => x.status === 'IN PROCESS' ? 0 : 1;
+  const byNext = (a, b) => pr(a) - pr(b) || rankSt(a) - rankSt(b) || (a.created || '').localeCompare(b.created || '');
+  const focus = open.filter(x => x.focus).sort(byNext);
+  const pool = open.filter(x => !x.focus && (!x.due || x.due > in7) && (x.status === 'NOT STARTED' || x.status === 'IN PROCESS')).sort(byNext);
+  const nextUp = [...focus, ...pool.slice(0, Math.max(0, 5 - focus.length))];
   const ms = []; for (const p of D.projects) for (const m of p.milestones || []) if (!m.done && m.date && m.date <= in30) ms.push({ p, m });
   ms.sort((a, b) => a.m.date.localeCompare(b.m.date));
   const recent = [];
   for (const x of D.tasks) for (const e of x.log || []) recent.push({ at: e.at, text: e.text, who: x.title, pid: x.projectId, tid: x.id });
-  for (const p of D.projects) for (const e of p.journal || []) recent.push({ at: e.at, text: e.text, who: 'יומן פרויקט', pid: p.id });
+  for (const p of D.projects) for (const e of p.journal || []) if (!e.sys && !SYS_JOURNAL.test(e.text || '')) recent.push({ at: e.at, text: e.text, who: 'יומן פרויקט', pid: p.id });
   recent.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
   const d = new Date(), days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
   const card = (title, n, body, empty) => `<div class="card2"><h3><span>${title}</span><span class="count">${n}</span></h3>${body || `<div class="empty">${empty}</div>`}</div>`;
   let h = `<p class="hello">יום ${days[d.getDay()]}, ${fmtDate(t)} · ${open.length} משימות פתוחות ב-${D.projects.filter(p => p.state === 'active').length} פרויקטים פעילים</p>`;
   h += quickAdd(ui.lastProject);
   h += '<div class="cards">';
+  h += card('הבא בתור', nextUp.length, nextUp.map(x => miniTask(x, (x.priority ? `<span class="prio p${x.priority}" title="עדיפות ${x.priority}"></span>` : '') + starBtn(x))).join('') + (pool.length > nextUp.length - focus.length ? `<div class="li more" data-act="showNext"><div class="grow sub">לכל המשימות שעוד לא התחילו</div></div>` : ''), 'אין משימות שמחכות להתחלה. ☆ ליד משימה מסמן אותה כפוקוס, והיא תופיע כאן ראשונה');
   h += card('באיחור', overdue.length, overdue.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות באיחור');
   h += card('השבוע', week.length, week.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות עם יעד השבוע');
-  h += card('בדיבאג או ממתין', stuck.length, stuck.slice(0, 12).map(x => { const a = daysSince(x.updated || x.created); return miniTask(x, a != null ? `<span class="age">${a} ימים</span>` : ''); }).join(''), 'אין משימות תקועות');
+  h += card('בדיבאג או ממתין', stuck.length, stuck.slice(0, 12).map(x => miniTask(x, sinceChip(x))).join('') + (stuck.length > 12 ? `<div class="li more" data-act="showStuck"><div class="grow sub">הצג את כל ${stuck.length}</div></div>` : ''), 'אין משימות תקועות');
   const ropen = D.repairs.filter(r => R_OPEN(r.status)).sort(rSort);
   if (ropen.length) h += card('תיקוני כרטיסים פתוחים', ropen.length, ropen.slice(0, 8).map(r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${esc(r.serial)}</span> · ${esc(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}</div></div></div>`).join('') + (ropen.length > 8 ? `<div class="li" data-act="view" data-v="repairs"><div class="grow sub">לכל התיקונים הפתוחים</div></div>` : ''), '');
   h += card('אבני דרך ב-30 הימים הקרובים', ms.length, ms.map(({ p, m }) => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${esc(m.name)}</div><div class="sub">${esc(p.name)}</div></div><span class="due ${m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span></div>`).join(''), 'אין אבני דרך קרובות. מוסיפים אותן בדף הפרויקט');
-  h += card('עדכונים אחרונים', Math.min(recent.length, 10), recent.slice(0, 10).map(r => `<div class="li" ${r.tid ? `data-act="editTask" data-id="${r.tid}"` : `data-act="openProject" data-id="${r.pid}"`}><div class="grow"><div>${esc(r.text)}</div><div class="sub">${esc(projName(r.pid))} · ${esc(r.who)} · ${fmtWhen(r.at)}</div></div></div>`).join(''), 'עדיין אין עדכוני התקדמות. לוחצים "עדכון" ליד משימה');
+  const nRecent = ui.recentMore ? 15 : 5;
+  h += card('עדכונים אחרונים', Math.min(recent.length, nRecent), recent.slice(0, nRecent).map(r => `<div class="li" ${r.tid ? `data-act="editTask" data-id="${r.tid}"` : `data-act="openProject" data-id="${r.pid}"`}><div class="grow"><div>${esc(r.text)}</div><div class="sub">${esc(projName(r.pid))} · ${esc(r.who)} · ${fmtWhen(r.at)}</div></div></div>`).join('') + (recent.length > 5 ? `<div class="li more" data-act="recentMore"><div class="grow sub">${ui.recentMore ? 'הצג פחות' : 'הצג עוד'}</div></div>` : ''), 'עדיין אין עדכוני התקדמות. לוחצים "עדכון" ליד משימה');
   return h + '</div>';
 }
 
@@ -769,20 +840,24 @@ function viewTasks() {
   h += `<select class="btn" data-act="filterProject" aria-label="סינון לפי פרויקט"><option value="all">כל הפרויקטים</option>${projectsSorted().map(p => `<option value="${p.id}" ${ui.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
   h += STATUSES.map(s => `<button class="chip ${ui.statuses.includes(s) ? 'on' : ''}" data-act="toggleStatus" data-s="${s}">${s}</button>`).join('');
   if (!ui.statuses.length) h += `<button class="chip ${ui.hideDone ? 'on' : ''}" data-act="hideDone">הסתר DONE</button>`;
+  if (ui.mode === 'list' && !ui.q && !ui.statuses.length && ui.project === 'all') { const all = groupIds(); const allFolded = all.length && all.every(id => ui.folded.includes(id)); h += `<button class="chip" data-act="foldAll">${allFolded ? 'פתח הכול' : 'קפל הכול'}</button>`; }
   return h + '</div>' + (ui.mode === 'board' ? board() : groups());
 }
+function groupIds() { return [...projectsSorted().filter(p => p.state !== 'archived').map(p => p.id), ...(D.tasks.some(t => !proj(t.projectId)) ? ['_none'] : [])]; }
+function foldBtn(id, folded) { return `<button class="fold" data-act="fold" data-id="${id}" aria-expanded="${folded ? 'false' : 'true'}" title="${folded ? 'פתח' : 'קפל'}">${folded ? '◂' : '▾'}</button>`; }
 function groups() {
   const ps = projectsSorted().filter(p => ui.project === 'all' ? p.state !== 'archived' : p.id === ui.project);
   const filtering = ui.q || ui.statuses.length; let h = '';
+  const isFolded = id => !filtering && ui.folded.includes(id);
   for (const p of ps) {
     const ts = D.tasks.filter(t => t.projectId === p.id && taskVisible(t));
     if (!ts.length && filtering) continue;
-    const open = D.tasks.filter(t => t.projectId === p.id && t.status !== 'DONE').length;
-    h += `<div class="group"><div class="group-h"><span class="name" data-act="openProject" data-id="${p.id}">${esc(p.name)}</span>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}<span class="meta">${open} פתוחות</span>${p.state !== 'active' ? `<span class="state">${PSTATES[p.state]}</span>` : ''}<span style="flex:1"></span><button class="btn small ghost" data-act="newTask" data-p="${p.id}">+ משימה</button></div>`;
-    h += (ts.length ? ts.map(taskRow).join('') : `<div class="empty">אין משימות פתוחות</div>`) + '</div>';
+    const open = D.tasks.filter(t => t.projectId === p.id && t.status !== 'DONE').length, folded = isFolded(p.id);
+    h += `<div class="group ${folded ? 'folded' : ''}"><div class="group-h">${filtering ? '' : foldBtn(p.id, folded)}<span class="name" data-act="openProject" data-id="${p.id}">${esc(p.name)}</span>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}<span class="meta">${open} פתוחות</span>${p.state !== 'active' ? `<span class="state">${PSTATES[p.state]}</span>` : ''}<span style="flex:1"></span><button class="btn small ghost" data-act="newTask" data-p="${p.id}">+ משימה</button></div>`;
+    h += (folded ? '' : ts.length ? ts.map(taskRow).join('') : `<div class="empty">אין משימות פתוחות</div>`) + '</div>';
   }
   const orphan = ui.project === 'all' ? D.tasks.filter(t => !proj(t.projectId) && taskVisible(t)) : [];
-  if (orphan.length) h += `<div class="group"><div class="group-h"><span class="name">ללא פרויקט</span></div>${orphan.map(taskRow).join('')}</div>`;
+  if (orphan.length) { const folded = isFolded('_none'); h += `<div class="group ${folded ? 'folded' : ''}"><div class="group-h">${filtering ? '' : foldBtn('_none', folded)}<span class="name">ללא פרויקט</span><span class="meta">${orphan.filter(t => t.status !== 'DONE').length} פתוחות</span></div>${folded ? '' : orphan.map(taskRow).join('')}</div>`; }
   return h || (D.tasks.length ? `<div class="empty">לא נמצאו משימות שמתאימות לסינון.</div>` : `<div class="empty">עדיין אין משימות. הוסף משימה בשורה למעלה.</div>`);
 }
 function board() {
@@ -911,6 +986,7 @@ function viewSettings() {
   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" data-act="ghTest" type="button">בדוק חיבור</button><button class="btn primary" data-act="ghSave" type="button">${c.enabled ? 'שמור' : 'שמור והפעל סנכרון'}</button>${c.enabled ? '<button class="btn" data-act="syncNow" type="button">סנכרן עכשיו</button><button class="btn danger" data-act="ghOff" type="button">כבה סנכרון</button>' : ''}</div></form>
   <div class="sub" style="margin-top:10px">${c.enabled ? (S.gh.lastSync ? 'סנכרון אחרון: ' + S.gh.lastSync.toLocaleString('he-IL') : 'עוד לא סונכרן') + (S.gh.error ? ' · ' + esc(S.gh.error) : '') : 'הסנכרון כבוי'}</div></div>`;
   h += `<div class="item"><h4>גיבוי וייבוא</h4><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" data-act="exportJson">הורדת גיבוי JSON</button><button class="btn" data-act="exportCsv">משימות ל-Excel</button><button class="btn" data-act="importJson">ייבוא מקובץ</button></div></div>`;
+  h += `<div class="item"><h4>בדיקת האפליקציה</h4><div class="sub">הסוכן app-reviewer מריץ את הבדיקות האוטומטיות, בודק את תקינות הנתונים ומציע שיפורים. כדאי להפעיל אחרי כל שינוי באפליקציה או פעם בחודש. שום דבר לא משתנה בלי אישור שלך.</div><div style="margin-top:10px"><button class="btn" data-act="runAgent" data-agent="app-reviewer">הפעל את app-reviewer</button></div></div>`;
   h += `<div class="item"><h4>התקנה בנייד</h4><div class="sub">פותחים את כתובת האפליקציה בדפדפן בנייד. ב-iPhone: שיתוף, ואז הוסף למסך הבית. ב-Android: תפריט, ואז התקן אפליקציה. אחרי זה מכניסים כאן את הטוקן פעם אחת.</div></div>`;
   return h + '</div>';
 }
@@ -924,50 +1000,67 @@ function fieldHtml(f, v) {
   else input = `<input id="${id}" name="${f.key}" type="${f.type === 'date' ? 'date' : 'text'}" value="${esc(f.type === 'tags' ? (v || []).join(', ') : v)}" ${f.dir ? `dir="${f.dir}"` : ''} autocomplete="off">`;
   return `<div class="field"><label for="${id}">${esc(f.label)}</label>${input}${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''}</div>`;
 }
+/* Closing a dialog with unsaved changes asks first. Returns the close function to use for cancel, Escape and outside clicks. */
+function formState(bg) { return [...bg.querySelectorAll('input, textarea, select')].map(e => e.type === 'checkbox' ? e.checked : e.value).join('\u0001'); }
+function guardClose(bg) {
+  let base = formState(bg); bg._rebase = () => { base = formState(bg); };
+  return () => { if (formState(bg) !== base && !confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?')) return; bg.remove(); };
+}
 function openForm({ title, fields, values, onSave, onDelete, extra }) {
   const body = fields.map(f => Array.isArray(f) ? `<div class="two">${f.map(x => fieldHtml(x, values[x.key])).join('')}</div>` : fieldHtml(f, values[f.key])).join('');
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal" role="dialog" aria-label="${esc(title)}"><div class="modal-h">${esc(title)}</div><div class="modal-b"><form style="display:grid;gap:12px">${body}</form>${extra ? extra.html : ''}</div><div class="modal-f">${onDelete ? '<button class="btn danger" data-m="del">מחיקה</button>' : ''}<span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
   document.body.appendChild(bg);
   const form = bg.querySelector('form'), flat = fields.flat(), close = () => bg.remove();
+  let tryClose = close;
   const save = () => {
     const v = {};
     for (const f of flat) { let val = form.elements[f.key].value; if (f.type === 'tags') val = val.split(',').map(s => s.trim()).filter(Boolean); else if (f.type !== 'textarea') val = val.trim(); v[f.key] = val; }
     const req = flat.find(f => f.required && !v[f.key]); if (req) { form.elements[req.key].focus(); toast('חסר: ' + req.label); return; }
     close(); onSave(v);
   };
-  bg.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (e.target === bg || m === 'cancel') close(); else if (m === 'ok') save(); else if (m === 'del' && confirm('למחוק?')) { close(); onDelete(); } });
-  bg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if (e.key === 'Enter' && (e.ctrlKey || (e.target.tagName === 'INPUT' && e.target.form === form))) { e.preventDefault(); save(); } });
+  bg.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (e.target === bg || m === 'cancel') tryClose(); else if (m === 'ok') save(); else if (m === 'del' && confirm('למחוק?')) { close(); onDelete(); } });
+  bg.addEventListener('keydown', e => { if (e.key === 'Escape') tryClose(); else if (e.key === 'Enter' && (e.ctrlKey || (e.target.tagName === 'INPUT' && e.target.form === form))) { e.preventDefault(); save(); } });
   form.addEventListener('submit', e => { e.preventDefault(); save(); });
   if (extra && extra.bind) extra.bind(bg);
+  tryClose = guardClose(bg);
   if (!isMobile()) setTimeout(() => form.querySelector('input,textarea,select')?.focus(), 0);
   return bg;
 }
 const removeRec = (arr, item) => { const i = arr.indexOf(item); if (i >= 0) arr.splice(i, 1); tombstone(item.id); };
 
 function addLog(t, text, from, to) { t.log = t.log || []; t.log.push({ id: uid('e'), at: stamp(), text, ...(from && to && from !== to ? { from, to } : {}) }); touch(t); }
-function setStatus(t, s) {
-  if (t.status === s) return;
+/* Every status change goes through here: log entry, "in this status since", done time. The caller commits. */
+function changeStatus(t, s) {
+  if (t.status === s) return false;
   addLog(t, `סטטוס: ${t.status} ← ${s}`, t.status, s);
-  t.status = s; t.doneAt = s === 'DONE' ? stamp() : null; commit();
+  t.status = s; t.statusSince = stamp(); t.doneAt = s === 'DONE' ? stamp() : null; if (s === 'DONE') delete t.focus; return true;
 }
+function setStatus(t, s) { if (changeStatus(t, s)) commit(); }
+/* When did the task enter its current status: the field, or the last status change in the log. Unknown → null. */
+function statusSince(t) { if (t.statusSince) return t.statusSince; const l = (t.log || []).filter(e => e.to === t.status).pop(); return l ? l.at : null; }
+function sinceChip(t) { const s = statusSince(t); return s ? `<span class="age" title="בסטטוס ${esc(t.status)} מאז ${fmtDate(s)}">${sinceLabel(s)}</span>` : `<span class="age" title="לא ידוע מתי המשימה עברה לסטטוס הזה. אפשר לעדכן בחלון המשימה">—</span>`; }
+function starBtn(t) { return `<button class="star ${t.focus ? 'on' : ''}" data-act="toggleFocus" data-id="${t.id}" title="${t.focus ? 'הסר מהפוקוס' : 'סמן כפוקוס: יופיע ראשון בדף היום'}" aria-label="פוקוס" aria-pressed="${t.focus ? 'true' : 'false'}">${t.focus ? '★' : '☆'}</button>`; }
 function logHtml(t) { return (t.log || []).slice().reverse().map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:4px 0">עדיין אין עדכונים</div>'; }
 function editTask(t, preset) {
   const isNew = !t;
   t = t || { id: uid('t'), projectId: preset ?? (ui.project !== 'all' ? ui.project : ui.lastProject || ''), title: '', status: 'NOT STARTED', priority: null, due: null, notes: '', log: [], created: stamp() };
   openForm({
-    title: isNew ? 'משימה חדשה' : 'עריכת משימה', values: t,
+    title: isNew ? 'משימה חדשה' : 'עריכת משימה', values: Object.assign({}, t, { since: (statusSince(t) || '').slice(0, 10) }),
     fields: [{ key: 'title', label: 'משימה', required: true },
       [{ key: 'projectId', label: 'פרויקט', type: 'project' }, { key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }],
       [{ key: 'priority', label: 'עדיפות', type: 'select', options: [['', '—'], ['1', '1 · עליונה'], ['2', '2 · שנייה'], ['3', '3 · שלישית']] }, { key: 'due', label: 'תאריך יעד', type: 'date' }],
+      ...(isNew ? [] : [{ key: 'since', label: 'בסטטוס הנוכחי מאז', type: 'date', hint: 'מתעדכן לבד כשמשנים סטטוס. אפשר לתקן ידנית' }]),
       { key: 'notes', label: 'הערות', type: 'textarea' }],
     extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(t)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raTask">הפעל סוכן על המשימה</button></div>`,
-      bind: bg => { bg.querySelector('#raTask').onclick = () => runAgent({ pid: t.projectId, focus: t.title + (t.notes ? `. הערות: ${t.notes}` : '') }); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
+      bind: bg => { bg.querySelector('#raTask').onclick = () => runAgent({ pid: t.projectId, focus: t.title + (t.notes ? `. הערות: ${t.notes}` : '') }); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
     onSave: v => {
-      const prev = t.status;
-      if (!isNew && v.status !== prev) addLog(t, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
-      Object.assign(t, v, { priority: v.priority ? Number(v.priority) : null, due: v.due || null }); touch(t);
-      if (t.status === 'DONE' && prev !== 'DONE') t.doneAt = stamp(); if (t.status !== 'DONE') t.doneAt = null;
+      const st = v.status, sinceIn = v.since, since0 = (statusSince(t) || '').slice(0, 10); delete v.status; delete v.since;
+      Object.assign(t, v, { priority: v.priority ? Number(v.priority) : null, due: v.due || null });
+      if (isNew) { t.status = st; t.statusSince = stamp(); t.doneAt = st === 'DONE' ? stamp() : null; }
+      else changeStatus(t, st);
+      if (!isNew && sinceIn && sinceIn !== since0) t.statusSince = sinceIn;
+      touch(t);
       if (isNew) D.tasks.push(t); if (t.projectId) ui.lastProject = t.projectId; commit();
     },
     onDelete: isNew ? null : () => { removeRec(D.tasks, t); commit(); }
@@ -989,8 +1082,13 @@ const AGENT_LIST = [
   ['test-engineer', 'אימות', 'כתיבה או בדיקה של ATP ותוכניות בדיקה'],
   ['troubleshooter', 'אימות', 'משהו לא עובד: השערות ובדיקות מכריעות'],
   ['design-red-team', 'אימות', 'לפני PDR, ‏CDR או עריכה חדשה'],
+  ['app-reviewer', 'אפליקציה', 'בדיקת האפליקציה: באגים, תקינות נתונים והצעות לשיפור'],
 ];
 function agentPrompt(agent, pid, focus) {
+  if (agent === 'app-reviewer') return [`תפעיל את הסוכן app-reviewer לפי engineering-os/skills/app-reviewer/SKILL.md.`,
+    `האפליקציה: engineering-os/app/work-hub.html. הנתונים (קריאה בלבד): work-hub/data/local/workhub.json`,
+    focus && focus.trim() ? `מה לבדוק: ${focus.trim()}` : 'מה לבדוק: בדיקה מלאה.',
+    `שמור את הדוח בתיקייה engineering-os/app/reviews.`].join('\n');
   const p = proj(pid), f = p?.repoFolder;
   return [`תפעיל את הסוכן ${agent} לפי engineering-os/skills/${agent}/SKILL.md.`,
     p ? `פרויקט: ${p.name}${f ? `. כרטיס הפרויקט: work-hub/projects/${f}/PROJECT.md` : ''}` : 'פרויקט: לא נבחר. שאל אותי על איזה פרויקט לעבוד.',
@@ -1009,7 +1107,7 @@ function runAgent(preset = {}) {
   </div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">סגירה</button><button class="btn" data-m="copy">העתק</button><button class="btn primary" data-m="open">העתק ופתח את Claude</button></div></div>`;
   document.body.appendChild(bg);
   const $$ = s => bg.querySelector(s);
-  const upd = () => { const a = $$('#ra_a').value; $$('#ra_d').textContent = (AGENT_LIST.find(x => x[0] === a) || [])[2] || ''; $$('#ra_out').textContent = agentPrompt(a, $$('#ra_p').value, $$('#ra_f').value); };
+  const upd = () => { const a = $$('#ra_a').value; $$('#ra_d').textContent = (AGENT_LIST.find(x => x[0] === a) || [])[2] || ''; $$('#ra_out').textContent = agentPrompt(a, $$('#ra_p').value, $$('#ra_f').value); const pf = $$('#ra_p').closest('.field'); if (pf) pf.style.visibility = a === 'app-reviewer' ? 'hidden' : ''; };
   bg.addEventListener('input', upd); bg.addEventListener('change', upd); upd();
   const close = () => bg.remove();
   bg.addEventListener('click', async e => {
@@ -1027,8 +1125,8 @@ function quickUpdate(t, label) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
   bg.innerHTML = `<div class="modal"><div class="modal-h">עדכון התקדמות</div><div class="modal-b"><div class="sub">${esc(projName(t.projectId))} · ${esc(label ?? t.title)}</div><div class="field"><label>מה התקדם?</label><textarea id="qu"></textarea></div><div class="field"><label>סטטוס</label><select id="qs">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="log">${logHtml(t)}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
   document.body.appendChild(bg);
-  const close = () => bg.remove();
-  const save = () => { const txt = bg.querySelector('#qu').value.trim(), s = bg.querySelector('#qs').value; if (!txt && s === t.status) return close(); if (txt) addLog(t, txt); if (s !== t.status) { addLog(t, `סטטוס: ${t.status} ← ${s}`, t.status, s); t.status = s; t.doneAt = s === 'DONE' ? stamp() : null; } close(); commit(); toast('העדכון נשמר'); };
+  const close = guardClose(bg);
+  const save = () => { const txt = bg.querySelector('#qu').value.trim(), s = bg.querySelector('#qs').value; if (!txt && s === t.status) return bg.remove(); if (txt) addLog(t, txt); changeStatus(t, s); bg.remove(); commit(); toast('העדכון נשמר'); };
   bg.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (e.target === bg || m === 'cancel') close(); else if (m === 'ok') save(); });
   bg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); else if (e.key === 'Enter' && e.ctrlKey) save(); });
   if (!isMobile()) setTimeout(() => bg.querySelector('#qu').focus(), 0);
@@ -1148,7 +1246,7 @@ function editRepair(r, preset = {}) {
       { key: 'action', label: 'טיפול / הערות', type: 'textarea' },
       { key: 'netCable', label: 'כבל רשת בבדיקה', type: 'select', options: [['', '—'], ['כן', 'כן'], ['לא', 'לא']] }],
     extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raRep">בדיקה עם troubleshooter</button></div>${origHtml(r)}`,
-      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט.` }); } },
+      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט.` }); } },
     onSave: v => {
       const prev = r.status;
       if (!isNew && v.status !== prev) addLog(r, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
@@ -1182,9 +1280,16 @@ document.addEventListener('click', async e => {
   if (!el || el.tagName === 'SELECT' || el.tagName === 'FORM' || (el.tagName === 'INPUT' && el.type === 'checkbox')) return;
   const d = el.dataset, find = (arr, id) => arr.find(x => x.id === id);
   switch (d.act) {
-    case 'view': ui.view = d.v; ui.openProject = null; ui.rSerial = ''; ui.rTok = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
-    case 'openProject': ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'view': ui.searchAll = false; ui.view = d.v; ui.openProject = null; ui.rSerial = ''; ui.rTok = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'openProject': ui.searchAll = false; ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'more': moreSheet(); break;
+    case 'searchOpen': ui.searchAll = false; ui.view = d.v; ui.openProject = null; if (d.v === 'tasks') { ui.statuses = []; ui.project = 'all'; ui.mode = 'list'; } if (d.v === 'repairs') { ui.rFilter = 'all'; ui.rProject = 'all'; ui.rSerial = ''; ui.rTok = ''; } render(); window.scrollTo(0, 0); break;
+    case 'toggleFocus': { e.stopPropagation(); const t = find(D.tasks, d.id); if (!t) break; if (t.focus) delete t.focus; else t.focus = true; touch(t); commit(); toast(t.focus ? 'סומן כפוקוס' : 'הוסר מהפוקוס'); break; }
+    case 'showStuck': ui.searchAll = false; ui.view = 'tasks'; ui.mode = 'list'; ui.project = 'all'; ui.statuses = ['WAITING', 'DEBUG']; render(); window.scrollTo(0, 0); break;
+    case 'showNext': ui.searchAll = false; ui.view = 'tasks'; ui.mode = 'list'; ui.project = 'all'; ui.statuses = ['NOT STARTED', 'IN PROCESS']; render(); window.scrollTo(0, 0); break;
+    case 'recentMore': ui.recentMore = !ui.recentMore; renderMain(); break;
+    case 'fold': ui.folded = ui.folded.includes(d.id) ? ui.folded.filter(x => x !== d.id) : [...ui.folded, d.id]; render(); break;
+    case 'foldAll': { const all = groupIds(); ui.folded = all.every(id => ui.folded.includes(id)) ? [] : all; render(); break; }
     case 'mode': ui.mode = d.m; render(); break;
     case 'toggleStatus': ui.statuses = ui.statuses.includes(d.s) ? ui.statuses.filter(s => s !== d.s) : [...ui.statuses, d.s]; render(); break;
     case 'hideDone': ui.hideDone = !ui.hideDone; render(); break;
@@ -1252,7 +1357,7 @@ document.addEventListener('submit', e => {
   const f = e.target; if (f.dataset.act !== 'quick') return; e.preventDefault();
   const title = f.elements.qt.value.trim(); if (!title) return;
   const pid = f.elements.qp.value, st = f.elements.qs.value;
-  D.tasks.push({ id: uid('t'), projectId: pid, title, status: st, priority: null, due: null, notes: '', log: [], created: stamp(), updated: stamp(), doneAt: st === 'DONE' ? stamp() : null });
+  D.tasks.push({ id: uid('t'), projectId: pid, title, status: st, statusSince: stamp(), priority: null, due: null, notes: '', log: [], created: stamp(), updated: stamp(), doneAt: st === 'DONE' ? stamp() : null });
   ui.lastProject = pid; commit(); toast('נוספה משימה'); setTimeout(() => $('.quick input')?.focus(), 0);
 });
 document.addEventListener('keydown', e => {
@@ -1263,9 +1368,9 @@ document.addEventListener('keydown', e => {
   const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
   if (e.code === 'Slash' && !typing) { e.preventDefault(); $('#q').focus(); }
   else if (e.code === 'KeyN' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); editTask(null); }
-  else if (e.key === 'Escape' && t.id === 'q') { t.value = ''; ui.q = ''; renderMain(); t.blur(); }
+  else if (e.key === 'Escape' && t.id === 'q') { t.value = ''; ui.q = ''; ui.searchAll = false; renderMain(); t.blur(); }
 });
-$('#q').addEventListener('input', e => { ui.q = e.target.value; renderMain(); });
+$('#q').addEventListener('input', e => { ui.q = e.target.value; ui.searchAll = true; renderMain(); });
 $('#fab').addEventListener('click', () => ui.view === 'repairs' ? editRepair(null) : editTask(null));
 document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-drag]'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; } });
 document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop]'); if (col) { e.preventDefault(); col.classList.add('drop'); } });
@@ -1277,6 +1382,8 @@ $('#importFile').addEventListener('change', async e => {
   catch (err) { toast('קובץ לא תקין: ' + err.message); }
 });
 window.matchMedia('(max-width: 900px)').addEventListener?.('change', () => renderSave());
+/* Phone: the + button steps aside while scrolling down (so it does not cover dates and stars) and comes back when scrolling up. */
+(function fabAutoHide() { let last = window.scrollY; window.addEventListener('scroll', () => { const y = window.scrollY; if (Math.abs(y - last) < 8 && y > 80) return; $('#fab').classList.toggle('hide', y > last && y > 80); last = y; }, { passive: true }); })();
 /* Phone: size full-screen dialogs to the visible area, so the buttons stay on screen with the keyboard open. */
 (function viewportVars() {
   const vv = window.visualViewport, root = document.documentElement;
