@@ -24,6 +24,7 @@
 .kpi.on { border-color: var(--accent); background: var(--accent-soft); }
 .kpi b { display: block; font-size: 22px; font-weight: 700; line-height: 1.2; }
 .kpi span { font-size: 12px; color: var(--ink-3); }
+.ra-pre { white-space: pre-wrap; background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin: 0; font-family: inherit; font-size: 13px; line-height: 1.6; }
 .orig summary { cursor: pointer; font-size: 13px; color: var(--ink-3); }
 .orig .rc-b { color: var(--ink-2); font-size: 13px; }
 .hotbox { margin: 0 0 12px; }
@@ -803,7 +804,7 @@ function viewProjects() {
 function viewProject() {
   const p = proj(ui.openProject); if (!p) { ui.view = 'projects'; return viewProjects(); }
   const t = today();
-  let h = `<div class="item"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="state">${PSTATES[p.state] || p.state}</span>${p.code ? `<span class="mono">${esc(p.code)}</span>` : ''}<span style="flex:1"></span><button class="btn small" data-act="editProject" data-id="${p.id}">עריכת פרויקט</button></div>${p.notes ? `<div class="body">${esc(p.notes)}</div>` : ''}</div>`;
+  let h = `<div class="item"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="state">${PSTATES[p.state] || p.state}</span>${p.code ? `<span class="mono">${esc(p.code)}</span>` : ''}<span style="flex:1"></span><button class="btn small primary" data-act="runAgent" data-p="${p.id}">הפעל סוכן</button><button class="btn small" data-act="editProject" data-id="${p.id}">עריכת פרויקט</button></div>${p.notes ? `<div class="body">${esc(p.notes)}</div>` : ''}</div>`;
   h += `<div class="cards" style="margin-top:14px">`;
   h += `<div class="card2"><h3><span>אבני דרך</span><button class="btn small ghost" data-act="newMilestone" data-id="${p.id}">+ אבן דרך</button></h3><div style="padding:6px 14px">${(p.milestones || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(m => `<div class="ms ${m.done ? 'done' : ''}"><input type="checkbox" data-act="msDone" data-p="${p.id}" data-m="${m.id}" ${m.done ? 'checked' : ''}><span class="n" style="flex:1">${esc(m.name)}</span><span class="due ${!m.done && m.date && m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span><button class="btn small ghost" data-act="editMilestone" data-p="${p.id}" data-m="${m.id}">עריכה</button></div>`).join('') || '<div class="empty" style="padding:8px 0">אין אבני דרך</div>'}</div></div>`;
   h += `<div class="card2"><h3><span>יומן פרויקט</span></h3><div style="padding:8px 14px"><div class="addline"><input placeholder="מה התקדם היום? + Enter" data-journal="${p.id}"></div><div class="log">${(p.journal || []).slice().reverse().slice(0, 15).map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:6px 0">עדיין אין רשומות</div>'}</div></div></div>`;
@@ -893,7 +894,7 @@ async function loadKnowledge() {
             t.replaceWith(...span.childNodes);
           }
         });
-        el.insertAdjacentHTML('afterbegin', `<div class="banner" style="margin-bottom:12px"><span>לחיצה על שם של סוכן פותחת את ההוראות המלאות שלו: מה הוא בודק, אילו קלטים הוא צריך ואיך נראה הדוח.</span></div>`);
+        el.insertAdjacentHTML('afterbegin', `<div class="banner" style="margin-bottom:12px"><span style="flex:1">לחיצה על שם של סוכן פותחת את ההוראות המלאות שלו: מה הוא בודק, אילו קלטים הוא צריך ואיך נראה הדוח.</span><button class="btn primary" data-act="runAgent">הפעל סוכן</button></div>`);
       }
     }
   } catch (e) { el.textContent = 'שגיאה: ' + e.message; }
@@ -960,8 +961,8 @@ function editTask(t, preset) {
       [{ key: 'projectId', label: 'פרויקט', type: 'project' }, { key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }],
       [{ key: 'priority', label: 'עדיפות', type: 'select', options: [['', '—'], ['1', '1 · עליונה'], ['2', '2 · שנייה'], ['3', '3 · שלישית']] }, { key: 'due', label: 'תאריך יעד', type: 'date' }],
       { key: 'notes', label: 'הערות', type: 'textarea' }],
-    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(t)}</div></div>`,
-      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
+    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(t)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raTask">הפעל סוכן על המשימה</button></div>`,
+      bind: bg => { bg.querySelector('#raTask').onclick = () => runAgent({ pid: t.projectId, focus: t.title + (t.notes ? `. הערות: ${t.notes}` : '') }); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
     onSave: v => {
       const prev = t.status;
       if (!isNew && v.status !== prev) addLog(t, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
@@ -971,6 +972,56 @@ function editTask(t, preset) {
     },
     onDelete: isNew ? null : () => { removeRec(D.tasks, t); commit(); }
   });
+}
+/* ================= Run an agent: build a ready prompt for Claude ================= */
+const AGENT_LIST = [
+  ['project-manager', 'ניהול', 'סטטוס, "מה לעשות היום", ניהול Design Review'],
+  ['knowledge-keeper', 'ניהול', 'אחרי תיקון או תקלה: לקח וכלל בדיקה'],
+  ['systems-requirements', 'מערכת', 'מפרט חדש, SRR או PDR: מטריצת דרישות ופערים'],
+  ['icd-interfaces', 'מערכת', 'מחברים ורתמות: טבלאות ICD ואי-התאמות'],
+  ['schematic-review', 'תכן', 'לפני שחרור סכימה: ממצאים ברמת פין'],
+  ['power-analog', 'תכן', 'ספקים, ממירים ומעגלים אנלוגיים'],
+  ['emi-emc', 'תכן', 'לפני בדיקות EMI, אחרי כשל או ב-Review'],
+  ['layout-review', 'תכן', 'בדיקת העריכה (צריך ייצוא ODB++ או IPC-2581)'],
+  ['mechanical-thermal', 'תכן', 'מארז, תרמיקה ומאווררים'],
+  ['component-engineer', 'רכיבים', 'BOM: מלאי, EOL וחלופות'],
+  ['reliability-derating', 'רכיבים', 'Derating, הערכת MTBF ו-FMEA'],
+  ['test-engineer', 'אימות', 'כתיבה או בדיקה של ATP ותוכניות בדיקה'],
+  ['troubleshooter', 'אימות', 'משהו לא עובד: השערות ובדיקות מכריעות'],
+  ['design-red-team', 'אימות', 'לפני PDR, ‏CDR או עריכה חדשה'],
+];
+function agentPrompt(agent, pid, focus) {
+  const p = proj(pid), f = p?.repoFolder;
+  return [`תפעיל את הסוכן ${agent} לפי engineering-os/skills/${agent}/SKILL.md.`,
+    p ? `פרויקט: ${p.name}${f ? `. כרטיס הפרויקט: work-hub/projects/${f}/PROJECT.md` : ''}` : 'פרויקט: לא נבחר. שאל אותי על איזה פרויקט לעבוד.',
+    focus && focus.trim() ? `מה לבדוק: ${focus.trim()}` : '',
+    f ? `שמור את הדוח בתיקייה work-hub/projects/${f}/reviews.` : ''].filter(Boolean).join('\n');
+}
+function runAgent(preset = {}) {
+  const bg = document.createElement('div'); bg.className = 'modal-bg';
+  const pid0 = preset.pid ?? (ui.openProject || ui.lastProject || '');
+  const groups = [...new Set(AGENT_LIST.map(a => a[1]))];
+  bg.innerHTML = `<div class="modal"><div class="modal-h">הפעל סוכן</div><div class="modal-b">
+    <div class="two"><div class="field"><label>סוכן</label><select id="ra_a">${groups.map(g => `<optgroup label="${esc(g)}">${AGENT_LIST.filter(a => a[1] === g).map(a => `<option value="${a[0]}" ${a[0] === (preset.agent || 'troubleshooter') ? 'selected' : ''}>${a[0]}</option>`).join('')}</optgroup>`).join('')}</select><div class="hint" id="ra_d"></div></div>
+    <div class="field"><label>פרויקט</label><select id="ra_p"><option value="">—</option>${projectsSorted().filter(p => p.state !== 'archived').map(p => `<option value="${p.id}" ${p.id === pid0 ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select></div></div>
+    <div class="field"><label>מה לבדוק (לא חובה)</label><textarea id="ra_f" placeholder="למשל: למה U108 לא נותן EN ל-U2">${esc(preset.focus || '')}</textarea></div>
+    <div class="field"><label>הפקודה שתועתק</label><pre class="ra-pre" id="ra_out" dir="auto"></pre><div class="hint">מדביקים אותה בשיחה חדשה עם Claude, כשהתיקייה Git מחוברת לשיחה. הסוכן טוען את כרטיס הפרויקט ושומר את הדוח בתיקיית הפרויקט.</div></div>
+  </div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">סגירה</button><button class="btn" data-m="copy">העתק</button><button class="btn primary" data-m="open">העתק ופתח את Claude</button></div></div>`;
+  document.body.appendChild(bg);
+  const $$ = s => bg.querySelector(s);
+  const upd = () => { const a = $$('#ra_a').value; $$('#ra_d').textContent = (AGENT_LIST.find(x => x[0] === a) || [])[2] || ''; $$('#ra_out').textContent = agentPrompt(a, $$('#ra_p').value, $$('#ra_f').value); };
+  bg.addEventListener('input', upd); bg.addEventListener('change', upd); upd();
+  const close = () => bg.remove();
+  bg.addEventListener('click', async e => {
+    const m = e.target.closest('[data-m]')?.dataset.m;
+    if (e.target === bg || m === 'cancel') close();
+    else if (m === 'copy' || m === 'open') {
+      if ($$('#ra_p').value) ui.lastProject = $$('#ra_p').value;
+      await copy($$('#ra_out').textContent);
+      if (m === 'open') { window.open('https://claude.ai/new', '_blank'); close(); }
+    }
+  });
+  bg.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
 }
 function quickUpdate(t, label) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
@@ -1096,8 +1147,8 @@ function editRepair(r, preset = {}) {
       { key: 'cause', label: 'זיהוי הבעיה', type: 'textarea' },
       { key: 'action', label: 'טיפול / הערות', type: 'textarea' },
       { key: 'netCable', label: 'כבל רשת בבדיקה', type: 'select', options: [['', '—'], ['כן', 'כן'], ['לא', 'לא']] }],
-    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div>${origHtml(r)}`,
-      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
+    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raRep">בדיקה עם troubleshooter</button></div>${origHtml(r)}`,
+      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט.` }); } },
     onSave: v => {
       const prev = r.status;
       if (!isNew && v.status !== prev) addLog(r, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
@@ -1141,6 +1192,7 @@ document.addEventListener('click', async e => {
     case 'newTask': editTask(null, d.p); break;
     case 'editTask': editTask(find(D.tasks, d.id)); break;
     case 'quickUpdate': e.stopPropagation(); quickUpdate(find(D.tasks, d.id)); break;
+    case 'runAgent': runAgent({ pid: d.p || undefined, agent: d.agent }); break;
     case 'newRepair': editRepair(null, { projectId: d.p, serial: d.serial }); break;
     case 'editRepair': editRepair(find(D.repairs, d.id)); break;
     case 'quickRepair': { e.stopPropagation(); const r = find(D.repairs, d.id); quickUpdate(r, r.serial + ' · ' + r.symptom); break; }
