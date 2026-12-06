@@ -101,8 +101,7 @@ button { cursor: pointer; }
 .seg button { border: 0; background: var(--panel); padding: 6px 12px; color: var(--ink-2); }
 .seg button.on { background: var(--ink); color: var(--panel); }
 .quick { display: flex; gap: 8px; margin-bottom: 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; box-shadow: var(--shadow); }
-.quick input { flex: 1; border: 0; outline: none; background: transparent; padding: 6px 8px; }
-.quick select { border: 1px solid var(--line-2); border-radius: 8px; background: var(--panel); padding: 5px 8px; max-width: 180px; }
+.quick input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; padding: 6px 8px; }
 
 /* Status pill */
 .st { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .3px; cursor: pointer; text-align: center; min-width: 98px; }
@@ -121,13 +120,24 @@ button { cursor: pointer; }
 .group-h .name { font-weight: 700; font-size: 15px; cursor: pointer; }
 .group-h .code { color: var(--ink-3); font-size: 12px; font-family: Consolas, monospace; }
 .group-h .meta { color: var(--ink-3); font-size: 12px; }
-.row { display: grid; grid-template-columns: 112px 1fr auto; gap: 12px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 28px 1fr auto; gap: 12px; align-items: center; padding: 9px 14px; border-bottom: 1px solid var(--line); }
 .row:last-child { border-bottom: 0; }
 .row:hover { background: color-mix(in srgb, var(--panel-2) 60%, transparent); }
 .row .title { cursor: pointer; line-height: 1.4; }
 .row .notes { color: var(--ink-3); font-size: 12px; margin-top: 2px; white-space: pre-wrap; }
-.row.done .title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
+.row.done .title { color: var(--ink-3); text-decoration: line-through; text-decoration-color: var(--ink-3); }
+.row.done .notes { opacity: .75; }
 .row .side-meta { display: flex; gap: 6px; align-items: center; }
+/* Done tick: checked = DONE (struck through), unchecked = back to the status before DONE */
+.tick { display: flex; align-items: center; justify-content: center; cursor: pointer; align-self: start; padding-top: 1px; }
+.tick input { width: 20px; height: 20px; margin: 0; cursor: pointer; accent-color: var(--s-do); }
+.done-h { display: flex; justify-content: space-between; align-items: center; width: 100%; border: 0; border-bottom: 1px solid var(--line); padding: 8px 14px; font: inherit; font-size: 12px; font-weight: 700; color: var(--ink-3); background: var(--panel-2); cursor: pointer; text-align: start; }
+.done-h:last-child { border-bottom: 0; }
+.wk-p { display: flex; gap: 8px; align-items: center; font-weight: 700; margin: 16px 0 4px; }
+.wk-t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px dashed var(--line); }
+.wk-t .due { flex-shrink: 0; }
+.done-h .sub { font-weight: 400; color: var(--accent); }
+.group > .empty + .done-h { border-top: 1px solid var(--line); }
 .due { font-size: 12px; color: var(--ink-2); background: var(--panel-2); border-radius: 6px; padding: 2px 7px; }
 .due.over { color: var(--danger); background: color-mix(in srgb, var(--danger) 12%, transparent); }
 .prio { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
@@ -135,14 +145,6 @@ button { cursor: pointer; }
 .link { font-size: 12px; color: var(--ink-3); max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; cursor: pointer; border-bottom: 1px dashed var(--line-2); }
 .empty { color: var(--ink-3); padding: 14px; font-size: 13px; }
 
-/* Board */
-.board { display: grid; grid-template-columns: repeat(7, minmax(180px, 1fr)); gap: 10px; align-items: start; }
-.col { background: var(--panel-2); border: 1px solid var(--line); border-radius: var(--radius); min-height: 120px; }
-.col-h { display: flex; justify-content: space-between; align-items: center; padding: 9px 10px; font-size: 12px; font-weight: 700; color: var(--ink-2); }
-.col.drop { outline: 2px dashed var(--accent); outline-offset: -4px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; margin: 0 8px 8px; padding: 8px 10px; box-shadow: var(--shadow); cursor: grab; }
-.card .t { line-height: 1.35; }
-.card .m { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; color: var(--ink-3); }
 .tag { background: var(--panel-2); border-radius: 6px; padding: 1px 6px; font-size: 11px; color: var(--ink-2); }
 
 /* Cards / tables */
@@ -155,10 +157,6 @@ button { cursor: pointer; }
 .bar span { display: block; height: 100%; }
 .pcard .stats { font-size: 12px; color: var(--ink-3); display: flex; gap: 10px; }
 .state { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--panel-2); color: var(--ink-2); }
-table.t { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
-table.t th, table.t td { text-align: start; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
-table.t th { font-size: 12px; color: var(--ink-3); font-weight: 600; background: var(--panel-2); }
-table.t tr:last-child td { border-bottom: 0; }
 .mono { font-family: Consolas, monospace; direction: ltr; unicode-bidi: embed; }
 .item { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 10px; box-shadow: var(--shadow); }
 .item h4 { margin: 0; font-size: 14px; }
@@ -189,6 +187,9 @@ table.t tr:last-child td { border-bottom: 0; }
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .toast { pointer-events: none; position: fixed; bottom: 18px; left: 18px; background: var(--ink); color: var(--panel); padding: 9px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transform: translateY(8px); transition: .2s; z-index: 30; }
 .toast.on { opacity: 1; transform: none; }
+.toast.act { display: flex; align-items: center; gap: 14px; }
+.toast.on.act .toast-btn { pointer-events: auto; }
+.toast-btn { border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 4px 6px; margin-inline-start: auto; }
 .kbd { font-family: Consolas, monospace; font-size: 11px; border: 1px solid var(--line-2); border-radius: 4px; padding: 0 4px; color: var(--ink-3); }
 
 
@@ -203,13 +204,10 @@ table.t tr:last-child td { border-bottom: 0; }
 .card2 .li:hover { background: var(--panel-2); }
 .card2 .li .grow { flex: 1; min-width: 0; }
 .card2 .li .sub { color: var(--ink-3); font-size: 12px; margin-top: 2px; }
-.age { font-size: 11px; color: var(--ink-3); white-space: nowrap; }
 .card2 .li.more { justify-content: center; } .card2 .li.more .sub { color: var(--accent); margin: 0; text-align: center; }
 .star { border: 0; background: none; padding: 0 2px; font-size: 17px; line-height: 1; color: var(--ink-3); cursor: pointer; }
 .star.on { color: var(--s-wa); }
 .star:hover { color: var(--s-wa); }
-.fold { border: 0; background: none; padding: 0 2px; font-size: 14px; width: 22px; color: var(--ink-2); cursor: pointer; }
-.group.folded .group-h { border-bottom: 0; }
 mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
 .hello { margin: 0 0 14px; color: var(--ink-2); }
 .log { border-inline-start: 2px solid var(--line-2); margin: 8px 0 0; padding-inline-start: 12px; }
@@ -255,13 +253,12 @@ mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inhe
   .top h2 { font-size: 16px; }
   .search { width: 120px; padding: 6px 10px; }
   .content { padding: 12px 12px 96px; overflow: visible; }
-  .row { grid-template-columns: 1fr; gap: 6px; padding: 10px 12px; }
-  .row .side-meta { flex-wrap: wrap; }
+  .row { grid-template-columns: 40px 1fr; gap: 6px 6px; padding: 10px 10px; }
+  .row .side-meta { flex-wrap: wrap; grid-column: 2; }
+  .tick { min-height: 40px; min-width: 40px; align-self: start; padding-top: 0; }
+  .tick input { width: 22px; height: 22px; }
   .st { min-width: 0; justify-self: start; padding: 5px 12px; font-size: 12px; }
-  .quick { flex-wrap: wrap; } .quick input { flex-basis: 100%; } .quick select { flex: 1; max-width: none; }
   .toolbar { gap: 6px; }
-  .board { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; }
-  .board .col { min-width: 78vw; scroll-snap-align: start; }
   .cards { grid-template-columns: 1fr; }
   .grid { grid-template-columns: 1fr; }
   .modal-bg { padding: 0; align-items: stretch; overflow: hidden; inset: auto 0; top: var(--vvt, 0px); height: 100vh; height: var(--vvh, 100dvh); }
@@ -281,12 +278,12 @@ mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inhe
   .chip { min-height: 36px; padding: 8px 13px; font-size: 13px; }
   .st { min-height: 36px; padding: 8px 14px; }
   .btn.small { min-height: 36px; padding: 8px 12px; }
-  .btn, select.btn, .quick select, .quick .btn { min-height: 40px; }
+  .btn, select.btn, .quick .btn { min-height: 40px; }
   .seg button { min-height: 36px; }
   .star { min-width: 36px; min-height: 36px; font-size: 20px; }
-  .fold { min-width: 36px; min-height: 36px; font-size: 16px; }
   .toast { bottom: 140px; left: 12px; right: 12px; }
-  table.t { display: block; overflow-x: auto; }
+  .toast-btn { min-height: 36px; padding: 6px 10px; }
+  .done-h { min-height: 40px; }
 }
 </style>
 </head>
@@ -317,9 +314,10 @@ mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inhe
 const STATUSES = ['NOT STARTED', 'IN PROCESS', 'WAITING', 'DEBUG', 'TESTING', 'DONE', 'FAILED'];
 const STATUS_VAR = { 'NOT STARTED': '--s-ns', 'IN PROCESS': '--s-ip', 'WAITING': '--s-wa', 'DEBUG': '--s-db', 'TESTING': '--s-te', 'DONE': '--s-do', 'FAILED': '--s-fa' };
 const PSTATES = { active: 'פעיל', paused: 'מוקפא', done: 'הסתיים', archived: 'ארכיון' };
-const COLLS = ['projects', 'tasks', 'repairs', 'parts', 'achievements', 'lessons', 'checklists'];
+const COLLS = ['projects', 'tasks', 'repairs', 'achievements', 'lessons', 'checklists'];
 const LS_CACHE = 'workhub-cache', LS_UI = 'workhub-ui', LS_GH = 'workhub-gh', LS_LEGACY = 'workhub-data';
-const VIEWS = [['today', 'היום'], ['tasks', 'משימות'], ['repairs', 'תיקוני כרטיסים'], ['projects', 'פרויקטים'], ['knowledge', 'ידע'], ['lessons', 'לקחים'], ['achievements', 'יומן הישגים'], ['parts', 'פריטים'], ['checklists', "צ'קליסטים"], ['settings', 'הגדרות']];
+/* 02.12: the Today, Tasks, Lessons and Items pages were removed. Tasks live inside each project; lessons are shown in the project page. */
+const VIEWS = [['projects', 'פרויקטים'], ['repairs', 'תיקוני כרטיסים'], ['knowledge', 'ידע'], ['achievements', 'יומן הישגים'], ['checklists', "צ'קליסטים"], ['settings', 'הגדרות']];
 const TITLES = Object.fromEntries(VIEWS);
 
 const $ = s => document.querySelector(s);
@@ -329,22 +327,25 @@ const stamp = () => new Date().toISOString();
 const pad = n => String(n).padStart(2, '0');
 const ymd = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const today = () => ymd(new Date());
-const addDays = (s, n) => { const d = new Date(s + 'T00:00:00'); d.setDate(d.getDate() + n); return ymd(d); };
 const fmtDate = d => d ? d.slice(0, 10).split('-').reverse().join('.') : '';
+const fmtDay = iso => { const d = new Date(iso); return isNaN(d) ? fmtDate(iso) : fmtDate(ymd(d)); }; // ISO time → local date
 const fmtWhen = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? fmtDate(iso) : pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear() + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); };
-const dayDiff = iso => { if (!iso) return null; const s = String(iso), d = new Date(s.length <= 10 ? s + 'T00:00:00' : s); if (isNaN(d)) return null; const n = new Date(); return Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); };
-const sinceLabel = iso => { const n = dayDiff(iso); return n == null ? '' : n <= 0 ? 'היום' : n === 1 ? 'אתמול' : n + ' ימים'; };
 const BACKFILL_TS = '2026-11-29T00:00:00.000Z'; // records created before timestamps existed
 const daysSince = iso => { const d = new Date(iso); return isNaN(d) ? null : Math.floor((Date.now() - d.getTime()) / 864e5); };
 const normTs = s => { if (typeof s === 'string' && s.includes('T') && !/Z$|[+-]\d\d:\d\d$/.test(s)) { const d = new Date(s); if (!isNaN(d)) return d.toISOString(); } return s; };
 const looksLikePath = s => /^[a-zA-Z]:[\\/]|\\\\|^\/|[\\/].*[\\/]/.test(s || '');
 
 /* ================= Data model ================= */
-function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], repairs: [], parts: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
+function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], repairs: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
 function normalize(d) {
   d = Object.assign(emptyData(), d || {});
   for (const k of COLLS) if (!Array.isArray(d[k])) d[k] = [];
   if (!Array.isArray(d.deleted)) d.deleted = [];
+  if ('parts' in d) { // 02.12: the Items page was removed. Tombstones stop an older copy of the app (phone cache) from bringing the records back.
+    const had = new Set(d.deleted.map(x => x.id));
+    for (const x of Array.isArray(d.parts) ? d.parts : []) if (x && x.id && !had.has(x.id)) d.deleted.push({ id: x.id, at: stamp() });
+    delete d.parts;
+  }
   for (const t of d.tasks) {
     if ('link' in t) { // v2: links removed; keep part numbers in the notes
       const l = (t.link || '').trim();
@@ -386,6 +387,16 @@ function mergeData(local, remote) {
   out.updated = [local.updated || '', remote.updated || ''].sort().pop();
   return out;
 }
+/* Merge into the live data but keep the same record objects. An open dialog holds a record object; without this, a sync while the
+   dialog is open (every 2 minutes, or when the phone comes back to the app) swapped the objects and the saved edit was silently lost. */
+function mergeIntoD(other) {
+  const next = mergeData(D, other);
+  for (const k of COLLS) {
+    const old = new Map(D[k].map(r => [r.id, r]));
+    next[k] = next[k].map(r => { const o = old.get(r.id); if (!o || o === r) return r; for (const x of Object.keys(o)) if (!(x in r)) delete o[x]; return Object.assign(o, r); });
+  }
+  D = next;
+}
 function snapshotOf(d) { const m = new Map(); for (const k of COLLS) for (const r of d[k]) m.set(r.id, JSON.stringify(r)); return m; }
 /* Someone (an agent) edited the local file: bump `updated` on changed records, tombstone removed ones. */
 function adoptExternal(incoming, snap) {
@@ -397,10 +408,11 @@ function adoptExternal(incoming, snap) {
 }
 
 let D = emptyData();
-let ui = Object.assign({ view: 'today', mode: 'list', project: 'all', hideDone: true, statuses: [], openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '', rTok: '', folded: [] }, loadUi());
+let ui = Object.assign({ view: 'projects', openProject: null, lastProject: '', kTab: 'rules', rFilter: 'open', rMode: 'list', rProject: 'all', rSerial: '', rTok: '' }, loadUi());
 ui.q = '';
+for (const k of ['mode', 'project', 'hideDone', 'statuses', 'folded']) delete ui[k]; // settings of the removed Tasks page
 function loadUi() { try { return JSON.parse(localStorage.getItem(LS_UI) || '{}'); } catch { return {}; } }
-function saveUi() { try { const { q, searchAll, recentMore, ...rest } = ui; localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
+function saveUi() { try { const { q, searchAll, recentMore, ...rest } = ui; /* recentMore: left over from the removed Today page */ localStorage.setItem(LS_UI, JSON.stringify(rest)); } catch { } }
 
 /* ================= Storage ================= */
 const fsSupported = 'showDirectoryPicker' in window;
@@ -470,7 +482,7 @@ async function sync(manual) {
       catch (e) { if ((e.status === 409 || e.status === 422) && i < 3) continue; throw e; }
     }
     const before = JSON.stringify(D);
-    D = mergeData(D, merged);
+    mergeIntoD(merged);
     S.gh.lastSync = new Date(); S.gh.pending = S.changeRev !== rev0;
     writeCache();
     if (S.fs.fh) await writeLocalFile();
@@ -536,7 +548,7 @@ async function importDropbox() {
   try {
     const dir = await subdir(S.fs.dataDir, 'local'); if (!dir || !(await fileExists(dir, 'import.json'))) return false;
     const txt = await readFileText(await dir.getFileHandle('import.json'));
-    if (txt.trim()) D = mergeData(D, JSON.parse(txt));
+    if (txt.trim()) mergeIntoD(JSON.parse(txt));
     await dir.removeEntry('import.json'); return true;
   } catch (e) { console.warn('import', e); return false; }
 }
@@ -547,7 +559,7 @@ async function checkLocalFile() {
     const file = await f.fh.getFile();
     if (file.lastModified > f.lastMod) {
       const incoming = adoptExternal(JSON.parse(await file.text()), f.snap);
-      D = mergeData(D, incoming); await writeLocalFile(); writeCache(); render(); toast('נטענו עדכונים מהקובץ'); markChanged(false);
+      mergeIntoD(incoming); await writeLocalFile(); writeCache(); render(); toast('נטענו עדכונים מהקובץ'); markChanged(false);
     }
   } catch (e) { console.warn(e); }
 }
@@ -673,32 +685,29 @@ const proj = id => D.projects.find(p => p.id === id);
 const projName = id => proj(id)?.name || 'ללא פרויקט';
 function projectsSorted() { const o = { active: 0, paused: 1, done: 2, archived: 3 }; return D.projects.map((p, i) => [p, i]).sort((a, b) => ((o[a[0].state] ?? 9) - (o[b[0].state] ?? 9)) || a[1] - b[1]).map(x => x[0]); }
 function matchQ(...vals) { const q = ui.q.trim().toLowerCase(); return !q || vals.some(v => String(v || '').toLowerCase().includes(q)); }
-function taskVisible(t) {
-  const p = proj(t.projectId);
-  if (ui.project === 'all' && p && p.state === 'archived') return false;
-  if (ui.project !== 'all' && t.projectId !== ui.project) return false;
-  if (ui.statuses.length) { if (!ui.statuses.includes(t.status)) return false; }
-  else if (ui.hideDone && t.status === 'DONE') return false;
-  return matchQ(t.title, t.notes, p?.name, p?.code, (t.log || []).map(e => e.text).join(' '));
+function projectOptions(sel, required) { return `<option value="">${required ? 'בחר פרויקט…' : 'ללא פרויקט'}</option>` + projectsSorted().map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join(''); }
+/* action: { label, fn } adds a button (used for "ביטול" after ticking a task) and keeps the message up longer. */
+function toast(msg, action) {
+  const t = $('#toast'); t.textContent = msg;
+  if (action) { const b = document.createElement('button'); b.className = 'toast-btn'; b.type = 'button'; b.textContent = action.label; b.onclick = () => { clearTimeout(toast.h); t.classList.remove('on', 'act'); action.fn(); }; t.appendChild(b); }
+  t.classList.toggle('act', !!action); t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on', 'act'), action ? 6000 : 3400);
 }
-function projectOptions(sel) { return `<option value="">ללא פרויקט</option>` + projectsSorted().map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join(''); }
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => t.classList.remove('on'), 3400); }
 async function copy(text) { try { await navigator.clipboard.writeText(text); } catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); } toast('הועתק'); }
 function download(name, text, type) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); }
 const isMobile = () => window.matchMedia('(max-width: 900px)').matches;
 
 /* ================= Rendering ================= */
 function render() { renderNav(); renderMain(); renderFoot(); renderSave(); saveUi(); }
-function counts() { return { today: D.tasks.filter(t => t.status !== 'DONE' && t.due && t.due <= addDays(today(), 7)).length, tasks: D.tasks.filter(t => t.status !== 'DONE').length, repairs: D.repairs.filter(r => R_OPEN(r.status)).length, projects: D.projects.filter(p => p.state === 'active').length, knowledge: '', lessons: D.lessons.length, achievements: D.achievements.length, parts: D.parts.length, checklists: D.checklists.length, settings: '' }; }
+function counts() { return { repairs: D.repairs.filter(r => R_OPEN(r.status)).length, projects: D.projects.filter(p => p.state === 'active').length, knowledge: '', achievements: D.achievements.length, checklists: D.checklists.length, settings: '' }; }
+const BNAV = [['projects', 'פרויקטים'], ['repairs', 'תיקונים'], ['knowledge', 'ידע']]; // phone bottom bar; the rest is under "עוד"
 function renderNav() {
   const c = counts();
   let h = VIEWS.map(([k, label]) => `<button data-act="view" data-v="${k}" class="${ui.view === k ? 'on' : ''}"><span>${label}</span>${c[k] !== '' ? `<span class="count">${c[k]}</span>` : ''}</button>`).join('');
   const active = projectsSorted().filter(p => p.state === 'active');
   if (active.length) h += '<div class="sep"></div>' + active.map(p => `<button class="proj ${ui.view === 'project' && ui.openProject === p.id ? 'on' : ''}" data-act="openProject" data-id="${p.id}"><span>${esc(p.name)}</span><span class="count">${D.tasks.filter(t => t.projectId === p.id && t.status !== 'DONE').length}</span></button>`).join('');
   $('#nav').innerHTML = h;
-  const main = [['today', 'היום'], ['tasks', 'משימות'], ['projects', 'פרויקטים'], ['knowledge', 'ידע']];
-  const inMore = !main.some(([k]) => k === ui.view) && ui.view !== 'project';
-  $('#bnav').innerHTML = main.map(([k, l]) => `<button data-act="view" data-v="${k}" class="${ui.view === k || (k === 'projects' && ui.view === 'project') ? 'on' : ''}">${l}</button>`).join('') + `<button data-act="more" class="${inMore ? 'on' : ''}">עוד</button>`;
+  const inMore = !BNAV.some(([k]) => k === ui.view) && ui.view !== 'project';
+  $('#bnav').innerHTML = BNAV.map(([k, l]) => `<button data-act="view" data-v="${k}" class="${ui.view === k || (k === 'projects' && ui.view === 'project') ? 'on' : ''}">${l}</button>`).join('') + `<button data-act="more" class="${inMore ? 'on' : ''}">עוד</button>`;
 }
 function renderFoot() {
   let s;
@@ -749,15 +758,14 @@ function fileResults() {
 }
 function viewSearch() {
   const q = ui.q.trim(), sec = [], more = (n, v) => n > 30 ? `<div class="li more" data-act="searchOpen" data-v="${v}"><div class="grow sub">לכל ${n} התוצאות בדף</div></div>` : '';
-  const group = (title, list, row, v) => { if (list.length) sec.push(`<div class="card2"><h3><span>${title}</span><span class="count">${list.length}</span></h3>${list.slice(0, 30).map(row).join('')}${v ? more(list.length, v) : ''}</div>`); };
+  const group = (title, list, row, v, max = 30) => { if (list.length) sec.push(`<div class="card2"><h3><span>${title}</span><span class="count">${list.length}</span></h3>${list.slice(0, max).map(row).join('')}${v ? more(list.length, v) : ''}</div>`); };
   const tasks = D.tasks.filter(t => matchQ(t.title, t.notes, projName(t.projectId), (t.log || []).map(e => e.text).join(' '))).sort((a, b) => (a.status === 'DONE') - (b.status === 'DONE') || (b.updated || '').localeCompare(a.updated || ''));
-  group('משימות', tasks, t => `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${hl(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}${matchQ(t.title) ? '' : ' · ' + snip(t.notes, (t.log || []).map(e => e.text).join(' · '), projName(t.projectId))}</div></div></div>`, 'tasks');
+  group('משימות', tasks, t => `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${hl(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}${matchQ(t.title) ? '' : ' · ' + snip(t.notes, (t.log || []).map(e => e.text).join(' · '), projName(t.projectId))}</div></div></div>`, '', 100);
   const reps = D.repairs.filter(r => matchQ(repairText(r))).sort(rSort);
   group('תיקוני כרטיסים', reps, r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${hl(r.serial)}</span> · ${hl(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}${matchQ(r.serial, r.symptom) ? '' : ' · ' + snip(r.cause, r.action, r.unit, r.stage)}</div></div></div>`, 'repairs');
   group('פרויקטים', D.projects.filter(p => matchQ(p.name, p.code, p.notes, (p.journal || []).map(e => e.text).join(' '))), p => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${hl(p.name)}</div><div class="sub">${PSTATES[p.state] || ''}${matchQ(p.name) ? '' : ' · ' + snip(p.notes, (p.journal || []).map(e => e.text).join(' · '))}</div></div></div>`);
   group('לקחים', D.lessons.filter(l => matchQ(l.title, l.problem, l.cause, l.fix, l.rule, (l.tags || []).join(' '))), l => `<div class="li" data-act="editLesson" data-id="${l.id}"><div class="grow"><div>${hl(l.title)}</div><div class="sub">${esc(projName(l.projectId))}${matchQ(l.title) ? '' : ' · ' + snip(l.rule, l.problem, l.cause, l.fix)}</div></div></div>`);
-  group('פריטים', D.parts.filter(x => matchQ(x.pn, x.description, x.kind, x.notes)), x => `<div class="li" data-act="editPart" data-id="${x.id}"><div class="grow"><div>${hl(x.pn)}</div><div class="sub">${esc(x.kind || '')}${x.description ? ' · ' + (snip(x.description) || esc(String(x.description).slice(0, 100))) : ''}</div></div></div>`);
-  group('הישגים', D.achievements.filter(a => matchQ(a.title, a.details)), a => `<div class="li" data-act="editAch" data-id="${a.id}"><div class="grow"><div>${hl(a.title)}</div>${a.details ? `<div class="sub">${snip(a.details) || esc(a.details.slice(0, 120))}</div>` : ''}</div></div>`);
+  group('הישגים', D.achievements.filter(a => matchQ(a.title, a.details, a.group)), a => `<div class="li" data-act="editAch" data-id="${a.id}"><div class="grow"><div>${hl(a.title)}</div>${a.details ? `<div class="sub">${snip(a.details) || esc(a.details.slice(0, 120))}</div>` : ''}</div></div>`);
   group("צ'קליסטים", D.checklists.filter(c => matchQ(c.name, c.items.map(i => i.text).join(' '))), c => `<div class="li" data-act="editChecklist" data-id="${c.id}"><div class="grow"><div>${hl(c.name)}</div><div class="sub">${snip(c.items.map(i => i.text).join(' · '))}</div></div></div>`);
   const n = sec.length;
   let h = `<p class="hello">חיפוש בכל האפליקציה: <b>${esc(q)}</b> · Escape לניקוי</p><div class="cards" id="sres">${sec.join('')}<div id="sfiles" style="display:contents">${searchFiles.list ? fileResults() : ''}</div></div>`;
@@ -774,16 +782,12 @@ function renderMain() {
   }
   switch (ui.view) {
     case 'project': h = viewProject(); break;
-    case 'tasks': h = viewTasks(); break;
     case 'repairs': h = viewRepairs(); break;
-    case 'projects': h = viewProjects(); break;
     case 'knowledge': h = viewKnowledge(); break;
-    case 'parts': h = viewParts(); break;
     case 'achievements': h = viewAch(); break;
-    case 'lessons': h = viewLessons(); break;
     case 'checklists': h = viewChecklists(); break;
     case 'settings': h = viewSettings(); break;
-    default: ui.view = 'today'; h = viewToday();
+    default: ui.view = 'projects'; h = viewProjects(); // also catches pages that were removed (today, tasks, lessons, parts)
   }
   $('#title').textContent = ui.view === 'project' ? (proj(ui.openProject)?.name || '') : TITLES[ui.view];
   $('#content').innerHTML = banner() + h;
@@ -794,103 +798,76 @@ function renderMain() {
 function statusSelect(t) { return `<select class="st" data-s="${t.status}" data-act="setStatus" data-id="${t.id}" aria-label="סטטוס">${STATUSES.map(s => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`; }
 function dueChip(t) { if (!t.due) return ''; const over = t.status !== 'DONE' && t.due < today(); return `<span class="due ${over ? 'over' : ''}" title="תאריך יעד">${fmtDate(t.due)}</span>`; }
 function lastLog(t) { const l = (t.log || []).filter(e => !e.from).pop(); return l ? `<div class="notes">עדכון אחרון (${fmtWhen(l.at)}): ${esc(l.text)}</div>` : ''; }
+/* A task row: tick = DONE (struck through, kept for reading later); untick = back to the status it had before DONE. */
 function taskRow(t) {
-  return `<div class="row ${t.status === 'DONE' ? 'done' : ''}">${statusSelect(t)}<div><div class="title" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}${lastLog(t)}</div><div class="side-meta">${t.status !== 'DONE' ? starBtn(t) : ''}${t.priority ? `<span class="prio p${t.priority}" title="עדיפות ${t.priority}"></span>` : ''}${dueChip(t)}<button class="btn small ghost" data-act="quickUpdate" data-id="${t.id}">עדכון</button></div></div>`;
+  const done = t.status === 'DONE';
+  return `<div class="row ${done ? 'done' : ''}"><label class="tick" title="${done ? 'ביטול הסימון מחזיר את המשימה לסטטוס הקודם' : 'סמן כבוצע (DONE)'}"><input type="checkbox" data-act="tickTask" data-id="${t.id}" ${done ? 'checked' : ''} aria-label="בוצע"></label><div><div class="title" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>${t.notes ? `<div class="notes">${esc(t.notes)}</div>` : ''}${lastLog(t)}</div><div class="side-meta">${statusSelect(t)}${done ? '' : starBtn(t)}${t.priority && !done ? `<span class="prio p${t.priority}" title="עדיפות ${t.priority}"></span>` : ''}${done ? (t.doneAt ? `<span class="due" title="הושלמה">✓ ${fmtDay(t.doneAt)}</span>` : '') : dueChip(t)}<button class="btn small ghost" data-act="quickUpdate" data-id="${t.id}">עדכון</button></div></div>`;
 }
-function quickAdd(preset) { return `<form class="quick" data-act="quick"><input name="qt" placeholder="משימה חדשה… (Enter להוספה)" autocomplete="off"><select name="qp" aria-label="פרויקט">${projectOptions(preset)}</select><select name="qs" aria-label="סטטוס">${STATUSES.map(s => `<option ${s === 'NOT STARTED' ? 'selected' : ''}>${s}</option>`).join('')}</select><button class="btn primary">הוסף</button></form>`; }
-function miniTask(t, extra = '') { return `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${esc(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}</div></div>${extra}</div>`; }
-
-const SYS_JOURNAL = /^(נקלט מתיקיית|אוחד עם|הפרויקט נפתח|בניתוח תקלות:)/; // bookkeeping entries, not work updates
-function viewToday() {
-  const t = today(), in7 = addDays(t, 7), in30 = addDays(t, 30), open = D.tasks.filter(x => x.status !== 'DONE' && x.status !== 'FAILED');
-  const overdue = open.filter(x => x.due && x.due < t).sort((a, b) => a.due.localeCompare(b.due));
-  const week = open.filter(x => x.due && x.due >= t && x.due <= in7).sort((a, b) => a.due.localeCompare(b.due));
-  const stuck = open.filter(x => x.status === 'DEBUG' || x.status === 'WAITING').sort((a, b) => (statusSince(a) || '9').localeCompare(statusSince(b) || '9'));
-  const pr = x => x.priority || 9, rankSt = x => x.status === 'IN PROCESS' ? 0 : 1;
-  const byNext = (a, b) => pr(a) - pr(b) || rankSt(a) - rankSt(b) || (a.created || '').localeCompare(b.created || '');
-  const focus = open.filter(x => x.focus).sort(byNext);
-  const pool = open.filter(x => !x.focus && (!x.due || x.due > in7) && (x.status === 'NOT STARTED' || x.status === 'IN PROCESS')).sort(byNext);
-  const nextUp = [...focus, ...pool.slice(0, Math.max(0, 5 - focus.length))];
-  const ms = []; for (const p of D.projects) for (const m of p.milestones || []) if (!m.done && m.date && m.date <= in30) ms.push({ p, m });
-  ms.sort((a, b) => a.m.date.localeCompare(b.m.date));
-  const recent = [];
-  for (const x of D.tasks) for (const e of x.log || []) recent.push({ at: e.at, text: e.text, who: x.title, pid: x.projectId, tid: x.id });
-  for (const p of D.projects) for (const e of p.journal || []) if (!e.sys && !SYS_JOURNAL.test(e.text || '')) recent.push({ at: e.at, text: e.text, who: 'יומן פרויקט', pid: p.id });
-  recent.sort((a, b) => (b.at || '').localeCompare(a.at || ''));
-  const d = new Date(), days = ['ראשון', 'שני', 'שלישי', 'רביעי', 'חמישי', 'שישי', 'שבת'];
-  const card = (title, n, body, empty) => `<div class="card2"><h3><span>${title}</span><span class="count">${n}</span></h3>${body || `<div class="empty">${empty}</div>`}</div>`;
-  let h = `<p class="hello">יום ${days[d.getDay()]}, ${fmtDate(t)} · ${open.length} משימות פתוחות ב-${D.projects.filter(p => p.state === 'active').length} פרויקטים פעילים</p>`;
-  h += quickAdd(ui.lastProject);
-  h += '<div class="cards">';
-  h += card('הבא בתור', nextUp.length, nextUp.map(x => miniTask(x, (x.priority ? `<span class="prio p${x.priority}" title="עדיפות ${x.priority}"></span>` : '') + starBtn(x))).join('') + (pool.length > nextUp.length - focus.length ? `<div class="li more" data-act="showNext"><div class="grow sub">לכל המשימות שעוד לא התחילו</div></div>` : ''), 'אין משימות שמחכות להתחלה. ☆ ליד משימה מסמן אותה כפוקוס, והיא תופיע כאן ראשונה');
-  h += card('באיחור', overdue.length, overdue.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות באיחור');
-  h += card('השבוע', week.length, week.map(x => miniTask(x, dueChip(x))).join(''), 'אין משימות עם יעד השבוע');
-  h += card('בדיבאג או ממתין', stuck.length, stuck.slice(0, 12).map(x => miniTask(x, sinceChip(x))).join('') + (stuck.length > 12 ? `<div class="li more" data-act="showStuck"><div class="grow sub">הצג את כל ${stuck.length}</div></div>` : ''), 'אין משימות תקועות');
-  const ropen = D.repairs.filter(r => R_OPEN(r.status)).sort(rSort);
-  if (ropen.length) h += card('תיקוני כרטיסים פתוחים', ropen.length, ropen.slice(0, 8).map(r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${esc(r.serial)}</span> · ${esc(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}</div></div></div>`).join('') + (ropen.length > 8 ? `<div class="li" data-act="view" data-v="repairs"><div class="grow sub">לכל התיקונים הפתוחים</div></div>` : ''), '');
-  h += card('אבני דרך ב-30 הימים הקרובים', ms.length, ms.map(({ p, m }) => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${esc(m.name)}</div><div class="sub">${esc(p.name)}</div></div><span class="due ${m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span></div>`).join(''), 'אין אבני דרך קרובות. מוסיפים אותן בדף הפרויקט');
-  const nRecent = ui.recentMore ? 15 : 5;
-  h += card('עדכונים אחרונים', Math.min(recent.length, nRecent), recent.slice(0, nRecent).map(r => `<div class="li" ${r.tid ? `data-act="editTask" data-id="${r.tid}"` : `data-act="openProject" data-id="${r.pid}"`}><div class="grow"><div>${esc(r.text)}</div><div class="sub">${esc(projName(r.pid))} · ${esc(r.who)} · ${fmtWhen(r.at)}</div></div></div>`).join('') + (recent.length > 5 ? `<div class="li more" data-act="recentMore"><div class="grow sub">${ui.recentMore ? 'הצג פחות' : 'הצג עוד'}</div></div>` : ''), 'עדיין אין עדכוני התקדמות. לוחצים "עדכון" ליד משימה');
-  return h + '</div>';
+/* Open tasks first (★ first, otherwise in the order they were added), then the finished ones, newest first.
+   The finished part folds: open by default up to DONE_FOLD_AT tasks, folded above that; a click on its header is remembered per project. */
+const DONE_FOLD_AT = 5;
+function doneFolded(key, n) { const v = (ui.doneFold || {})[key]; return typeof v === 'boolean' ? v : n > DONE_FOLD_AT; }
+function taskList(ts, key) {
+  if (!ts.length) return '<div class="empty">אין משימות. כותבים משימה בשורה למעלה ולוחצים Enter</div>';
+  const open = ts.filter(t => t.status !== 'DONE').sort((a, b) => (b.focus ? 1 : 0) - (a.focus ? 1 : 0));
+  const done = ts.filter(t => t.status === 'DONE').sort((a, b) => (b.doneAt || b.updated || '').localeCompare(a.doneAt || a.updated || ''));
+  const folded = doneFolded(key, done.length);
+  return (open.length ? open.map(taskRow).join('') : '<div class="empty">אין משימות פתוחות</div>')
+    + (done.length ? `<button type="button" class="done-h" data-act="foldDone" data-k="${esc(key)}" data-f="${folded ? 1 : 0}" aria-expanded="${folded ? 'false' : 'true'}"><span>הושלמו (${done.length})</span><span class="sub">${folded ? 'הצג ◂' : 'הסתר ▾'}</span></button>` + (folded ? '' : done.map(taskRow).join('')) : '');
+}
+function quickAdd(pid) { return `<form class="quick" data-act="quick" data-p="${pid}"><input name="qt" placeholder="משימה חדשה… (Enter להוספה)" autocomplete="off" aria-label="משימה חדשה"><button class="btn primary">הוסף</button></form>`; }
+/* Status before DONE, from the log. Used when a ticked task is unticked. */
+function statusBeforeDone(t) { const l = (t.log || []).filter(e => e.to === 'DONE' && e.from && e.from !== 'DONE').pop(); return l ? l.from : 'IN PROCESS'; }
+function tickTask(t, on) {
+  const id = t.id, before = { status: t.status, statusSince: t.statusSince, doneAt: t.doneAt, focus: t.focus, logIds: (t.log || []).map(e => e.id) };
+  if (!changeStatus(t, on ? 'DONE' : statusBeforeDone(t))) return;
+  commit();
+  toast(on ? 'סומן כבוצע' : `הסימון בוטל · ${t.status}`, { label: 'ביטול', fn: () => undoTick(id, before) });
+}
+/* Undo restores only what the tick changed (status, its times, the star, the status log line), so an edit made meanwhile on
+   another device is kept. Looks the task up by id. */
+function undoTick(id, before) {
+  const t = D.tasks.find(x => x.id === id); if (!t) return;
+  const had = new Set(before.logIds);
+  t.status = before.status; t.statusSince = before.statusSince; t.doneAt = before.doneAt ?? null;
+  if (before.focus) t.focus = before.focus; else delete t.focus;
+  t.log = (t.log || []).filter(e => had.has(e.id) || !e.to);
+  touch(t); commit(); toast('בוטל');
 }
 
-function viewTasks() {
-  let h = quickAdd(ui.project !== 'all' ? ui.project : ui.lastProject);
-  h += `<div class="toolbar"><div class="seg"><button data-act="mode" data-m="list" class="${ui.mode === 'list' ? 'on' : ''}">לפי פרויקט</button><button data-act="mode" data-m="board" class="${ui.mode === 'board' ? 'on' : ''}">לוח סטטוסים</button></div>`;
-  h += `<select class="btn" data-act="filterProject" aria-label="סינון לפי פרויקט"><option value="all">כל הפרויקטים</option>${projectsSorted().map(p => `<option value="${p.id}" ${ui.project === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
-  h += STATUSES.map(s => `<button class="chip ${ui.statuses.includes(s) ? 'on' : ''}" data-act="toggleStatus" data-s="${s}">${s}</button>`).join('');
-  if (!ui.statuses.length) h += `<button class="chip ${ui.hideDone ? 'on' : ''}" data-act="hideDone">הסתר DONE</button>`;
-  if (ui.mode === 'list' && !ui.q && !ui.statuses.length && ui.project === 'all') { const all = groupIds(); const allFolded = all.length && all.every(id => ui.folded.includes(id)); h += `<button class="chip" data-act="foldAll">${allFolded ? 'פתח הכול' : 'קפל הכול'}</button>`; }
-  return h + '</div>' + (ui.mode === 'board' ? board() : groups());
+/* Project journal, newest first: the stored entries plus a "הושלמה משימה" line for every finished task of the project.
+   The task lines are computed from doneAt and never stored, so ticking a task does not touch the project record (no sync conflict). */
+function journalLines(p) {
+  const t = x => Date.parse(x.at) || 0;
+  return [...(p.journal || []), ...D.tasks.filter(x => x.projectId === p.id && x.status === 'DONE' && x.doneAt).map(x => ({ at: x.doneAt, text: `הושלמה משימה: ${x.title}` }))].sort((a, b) => t(b) - t(a));
 }
-function groupIds() { return [...projectsSorted().filter(p => p.state !== 'archived').map(p => p.id), ...(D.tasks.some(t => !proj(t.projectId)) ? ['_none'] : [])]; }
-function foldBtn(id, folded) { return `<button class="fold" data-act="fold" data-id="${id}" aria-expanded="${folded ? 'false' : 'true'}" title="${folded ? 'פתח' : 'קפל'}">${folded ? '◂' : '▾'}</button>`; }
-function groups() {
-  const ps = projectsSorted().filter(p => ui.project === 'all' ? p.state !== 'archived' : p.id === ui.project);
-  const filtering = ui.q || ui.statuses.length; let h = '';
-  const isFolded = id => !filtering && ui.folded.includes(id);
-  for (const p of ps) {
-    const ts = D.tasks.filter(t => t.projectId === p.id && taskVisible(t));
-    if (!ts.length && filtering) continue;
-    const open = D.tasks.filter(t => t.projectId === p.id && t.status !== 'DONE').length, folded = isFolded(p.id);
-    h += `<div class="group ${folded ? 'folded' : ''}"><div class="group-h">${filtering ? '' : foldBtn(p.id, folded)}<span class="name" data-act="openProject" data-id="${p.id}">${esc(p.name)}</span>${p.code ? `<span class="code">${esc(p.code)}</span>` : ''}<span class="meta">${open} פתוחות</span>${p.state !== 'active' ? `<span class="state">${PSTATES[p.state]}</span>` : ''}<span style="flex:1"></span><button class="btn small ghost" data-act="newTask" data-p="${p.id}">+ משימה</button></div>`;
-    h += (folded ? '' : ts.length ? ts.map(taskRow).join('') : `<div class="empty">אין משימות פתוחות</div>`) + '</div>';
-  }
-  const orphan = ui.project === 'all' ? D.tasks.filter(t => !proj(t.projectId) && taskVisible(t)) : [];
-  if (orphan.length) { const folded = isFolded('_none'); h += `<div class="group ${folded ? 'folded' : ''}"><div class="group-h">${filtering ? '' : foldBtn('_none', folded)}<span class="name">ללא פרויקט</span><span class="meta">${orphan.filter(t => t.status !== 'DONE').length} פתוחות</span></div>${folded ? '' : orphan.map(taskRow).join('')}</div>`; }
-  return h || (D.tasks.length ? `<div class="empty">לא נמצאו משימות שמתאימות לסינון.</div>` : `<div class="empty">עדיין אין משימות. הוסף משימה בשורה למעלה.</div>`);
-}
-function board() {
-  const ts = D.tasks.filter(t => { const p = proj(t.projectId); if (ui.project === 'all' && p && p.state === 'archived') return false; if (ui.project !== 'all' && t.projectId !== ui.project) return false; return matchQ(t.title, t.notes, p?.name, p?.code); });
-  const cols = ui.statuses.length ? STATUSES.filter(s => ui.statuses.includes(s)) : STATUSES.filter(s => !(ui.hideDone && s === 'DONE'));
-  return `<div class="board" style="grid-template-columns:repeat(${cols.length},minmax(170px,1fr))">` + cols.map(s => { const items = ts.filter(t => t.status === s); return `<div class="col" data-drop="${s}"><div class="col-h"><span style="color:var(${STATUS_VAR[s]})">${s}</span><span class="count">${items.length}</span></div>${items.map(t => `<div class="card" draggable="true" data-drag="${t.id}" data-act="editTask" data-id="${t.id}"><div class="t">${esc(t.title)}</div><div class="m"><span class="tag">${esc(projName(t.projectId))}</span>${dueChip(t)}</div></div>`).join('')}</div>`; }).join('') + `</div>`;
-}
-
 function nextMilestone(p) { return (p.milestones || []).filter(m => !m.done && m.date).sort((a, b) => a.date.localeCompare(b.date))[0]; }
 function viewProjects() {
-  let h = `<div class="toolbar"><button class="btn primary" data-act="newProject">+ פרויקט חדש</button></div><div class="grid">`;
+  let h = `<div class="toolbar"><button class="btn primary" data-act="newProject">+ פרויקט חדש</button><button class="btn" data-act="weekDone" title="המשימות שסומנו כבוצעות ב-7 הימים האחרונים, לפי פרויקט. בחלון יש כפתור העתקה">מה סיימתי השבוע</button></div><div class="grid">`;
   h += projectsSorted().filter(p => matchQ(p.name, p.code, p.notes)).map(p => {
     const ts = D.tasks.filter(t => t.projectId === p.id), n = ts.length || 1, open = ts.filter(t => t.status !== 'DONE').length, nm = nextMilestone(p);
     const bar = STATUSES.map(s => { const c = ts.filter(t => t.status === s).length; return c ? `<span style="width:${c / n * 100}%;background:var(${STATUS_VAR[s]})" title="${s}: ${c}"></span>` : ''; }).join('');
     return `<div class="pcard" data-act="openProject" data-id="${p.id}"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><h3>${esc(p.name)}</h3><span class="state">${PSTATES[p.state] || p.state}</span></div><div class="code">${esc(p.code || '')}&nbsp;</div><div class="bar">${bar}</div><div class="stats"><span>${open} פתוחות</span><span>${ts.length - open} הושלמו</span>${nm ? `<span>${esc(nm.name)}: ${fmtDate(nm.date)}</span>` : ''}</div></div>`;
   }).join('');
-  return h + `</div>` + (D.projects.length ? '' : `<div class="empty">אין פרויקטים עדיין.</div>`);
+  h += `</div>` + (D.projects.length ? '' : `<div class="empty">אין פרויקטים עדיין.</div>`);
+  const orphans = D.tasks.filter(t => !proj(t.projectId) && matchQ(t.title, t.notes)); // e.g. tasks of a deleted project: kept visible here so nothing gets lost
+  if (orphans.length) h += `<div class="head-row"><h3>משימות בלי פרויקט</h3><span class="sub">פותחים משימה ובוחרים לה פרויקט</span></div><div class="group">${taskList(orphans, '_none')}</div>`;
+  return h;
 }
 function viewProject() {
   const p = proj(ui.openProject); if (!p) { ui.view = 'projects'; return viewProjects(); }
   const t = today();
   let h = `<div class="item"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="state">${PSTATES[p.state] || p.state}</span>${p.code ? `<span class="mono">${esc(p.code)}</span>` : ''}<span style="flex:1"></span><button class="btn small primary" data-act="runAgent" data-p="${p.id}">הפעל סוכן</button><button class="btn small" data-act="editProject" data-id="${p.id}">עריכת פרויקט</button></div>${p.notes ? `<div class="body">${esc(p.notes)}</div>` : ''}</div>`;
-  h += `<div class="cards" style="margin-top:14px">`;
+  const ts = D.tasks.filter(x => x.projectId === p.id && matchQ(x.title, x.notes));
+  h += `<div class="head-row" style="margin-top:14px"><h3>משימות</h3><button class="btn small" data-act="newTask" data-p="${p.id}">+ משימה עם פרטים</button></div>`;
+  h += quickAdd(p.id) + `<div class="group">${taskList(ts, p.id)}</div>`;
+  h += `<div class="cards" style="margin-top:18px">`;
   h += `<div class="card2"><h3><span>אבני דרך</span><button class="btn small ghost" data-act="newMilestone" data-id="${p.id}">+ אבן דרך</button></h3><div style="padding:6px 14px">${(p.milestones || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(m => `<div class="ms ${m.done ? 'done' : ''}"><input type="checkbox" data-act="msDone" data-p="${p.id}" data-m="${m.id}" ${m.done ? 'checked' : ''}><span class="n" style="flex:1">${esc(m.name)}</span><span class="due ${!m.done && m.date && m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span><button class="btn small ghost" data-act="editMilestone" data-p="${p.id}" data-m="${m.id}">עריכה</button></div>`).join('') || '<div class="empty" style="padding:8px 0">אין אבני דרך</div>'}</div></div>`;
-  h += `<div class="card2"><h3><span>יומן פרויקט</span></h3><div style="padding:8px 14px"><div class="addline"><input placeholder="מה התקדם היום? + Enter" data-journal="${p.id}"></div><div class="log">${(p.journal || []).slice().reverse().slice(0, 15).map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:6px 0">עדיין אין רשומות</div>'}</div></div></div>`;
+  h += `<div class="card2"><h3><span>יומן פרויקט</span></h3><div style="padding:8px 14px"><div class="addline"><input placeholder="מה התקדם היום? + Enter" data-journal="${p.id}"></div><div class="log">${journalLines(p).slice(0, 15).map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:6px 0">עדיין אין רשומות</div>'}</div></div></div>`;
   h += `</div>`;
-  const ts = D.tasks.filter(x => x.projectId === p.id && (!ui.hideDone || x.status !== 'DONE') && matchQ(x.title, x.notes));
-  h += `<div class="head-row"><h3>משימות</h3><div style="display:flex;gap:6px"><button class="chip ${ui.hideDone ? 'on' : ''}" data-act="hideDone">הסתר DONE</button><button class="btn small" data-act="newTask" data-p="${p.id}">+ משימה</button></div></div>`;
-  h += `<div class="group">${ts.length ? ts.map(taskRow).join('') : '<div class="empty">אין משימות</div>'}</div>`;
   const prs = D.repairs.filter(r => r.projectId === p.id);
   if (prs.length) { const sc = serialCounts(prs), po = prs.filter(r => R_OPEN(r.status)).sort(rSort); h += `<div class="head-row"><h3>תיקוני כרטיסים</h3><div style="display:flex;gap:6px"><button class="btn small" data-act="openRepairs" data-p="${p.id}">לכל התיקונים (${prs.length})</button><button class="btn small" data-act="newRepair" data-p="${p.id}">+ תיקון</button></div></div><div class="group">${po.map(r => repairCard(r, sc.get(r.serial))).join('') || '<div class="empty">אין תיקונים פתוחים</div>'}</div>`; }
   h += `<div class="head-row"><h3>כרטיס פרויקט, דוחות ומסמכים</h3>${p.repoFolder ? `<button class="btn small ghost" data-act="reloadFiles">רענון</button>` : ''}</div><div id="pfiles" class="item">${p.repoFolder ? (Files.available() ? 'טוען…' : 'כדי לראות את הקבצים, חבר את התיקייה Git או הפעל סנכרון GitHub.') : 'לפרויקט לא הוגדרה תיקייה במאגר. מגדירים אותה ב"עריכת פרויקט" (למשל PDU).'}</div>`;
-  h += `<div class="head-row"><h3>פריטים</h3><button class="btn small" data-act="newPart" data-p="${p.id}">+ פריט</button></div>` + partsTable(D.parts.filter(x => x.projectId === p.id), false);
   h += `<div class="head-row"><h3>לקחים</h3><button class="btn small" data-act="newLesson" data-p="${p.id}">+ לקח</button></div>` + (D.lessons.filter(x => x.projectId === p.id).map(lessonCard).join('') || '<div class="empty">אין לקחים עדיין</div>');
   h += `<div class="head-row"><h3>הישגים</h3><button class="btn small" data-act="newAch" data-p="${p.id}">+ הישג</button></div>` + (D.achievements.filter(x => x.projectId === p.id).map(achItem).join('') || '<div class="empty">אין הישגים משויכים</div>');
   return h;
@@ -917,18 +894,23 @@ async function loadProjectFiles(force) {
   } catch (e) { el.textContent = 'שגיאה בטעינת הקבצים: ' + e.message; }
 }
 
-function viewParts() { const list = D.parts.filter(x => matchQ(x.pn, x.description, x.kind, x.notes, projName(x.projectId))); return `<div class="toolbar"><button class="btn primary" data-act="newPart">+ פריט</button></div>` + partsTable(list, true); }
-function partsTable(list, showProject) {
-  if (!list.length) return '<div class="empty">אין פריטים</div>';
-  return `<table class="t"><thead><tr><th>פריט</th><th>תיאור</th><th>סוג</th>${showProject ? '<th>פרויקט</th>' : ''}<th>הערות</th><th></th></tr></thead><tbody>` + list.map(x => `<tr><td><b dir="auto">${esc(x.pn)}</b></td><td>${esc(x.description)}</td><td>${esc(x.kind)}</td>${showProject ? `<td>${esc(projName(x.projectId))}</td>` : ''}<td>${esc(x.notes)}</td><td style="white-space:nowrap;text-align:end"><button class="btn small ghost" data-act="copy" data-text="${esc(x.pn)}">העתק</button><button class="btn small ghost" data-act="editPart" data-id="${x.id}">עריכה</button></td></tr>`).join('') + `</tbody></table>`;
-}
 const achSort = (a, b) => (b.date || '').localeCompare(a.date || '') || (a.ord ?? 999) - (b.ord ?? 999);
-function achItem(a) { return `<div class="item" data-act="editAch" data-id="${a.id}" style="cursor:pointer"><h4>${esc(a.title)}</h4><div class="sub">${a.date ? fmtDate(a.date) : 'ללא תאריך'}${a.projectId ? ' · ' + esc(projName(a.projectId)) : ''}</div>${a.details ? `<div class="body">${esc(a.details)}</div>` : ''}</div>`; }
-function viewAch() { const list = D.achievements.filter(a => matchQ(a.title, a.details, projName(a.projectId))).sort(achSort); return `<div class="toolbar"><button class="btn primary" data-act="newAch">+ הישג</button><button class="btn" data-act="copyAch">העתק הכול כטקסט</button><span class="save">לשיחות משוב, הערכה שנתית וקורות חיים</span></div>` + (list.map(achItem).join('') || '<div class="empty">אין הישגים</div>'); }
+function achItem(a) { const sub = [a.date ? fmtDate(a.date) : '', a.projectId ? esc(projName(a.projectId)) : ''].filter(Boolean).join(' · '); return `<div class="item" data-act="editAch" data-id="${a.id}" style="cursor:pointer"><h4>${esc(a.title)}</h4>${sub ? `<div class="sub">${sub}</div>` : ''}${a.details ? `<div class="body">${esc(a.details)}</div>` : ''}</div>`; }
+/* Achievements may carry a group (for example PDU, PDU EMI, כללי). Groups keep the order of their lowest `ord`; achievements without a group come last. */
+function achGroups(list) {
+  const m = new Map();
+  for (const a of list.slice().sort(achSort)) { const g = String(a.group || '').trim(); if (!m.has(g)) m.set(g, []); m.get(g).push(a); }
+  const minOrd = as => Math.min(...as.map(a => a.ord ?? 999));
+  return [...m].sort((x, y) => (!x[0]) - (!y[0]) || minOrd(x[1]) - minOrd(y[1]));
+}
+function viewAch() {
+  const list = D.achievements.filter(a => matchQ(a.title, a.details, a.group, projName(a.projectId))), gs = achGroups(list), grouped = gs.some(([g]) => g);
+  return `<div class="toolbar"><button class="btn primary" data-act="newAch">+ הישג</button><button class="btn" data-act="copyAch">העתק הכול כטקסט</button><span class="save">לשיחות משוב, הערכה שנתית וקורות חיים</span></div>`
+    + (list.length ? gs.map(([g, as]) => (grouped ? `<div class="head-row"><h3 dir="auto">${esc(g || 'ללא קבוצה')}</h3></div>` : '') + as.map(achItem).join('')).join('') : '<div class="empty">אין הישגים</div>');
+}
 function lessonCard(l) {
   return `<div class="item"><div style="display:flex;gap:8px;align-items:center"><h4 style="flex:1">${esc(l.title)}</h4><button class="btn small ghost" data-act="editLesson" data-id="${l.id}">עריכה</button></div><div class="sub">${l.date ? fmtDate(l.date) : 'ללא תאריך'}${l.projectId ? ' · ' + esc(projName(l.projectId)) : ''}${(l.tags || []).map(t => ` <span class="tag">${esc(t)}</span>`).join('')}</div><div class="kv">${l.problem ? `<b>בעיה</b><span>${esc(l.problem)}</span>` : ''}${l.cause ? `<b>סיבת שורש</b><span>${esc(l.cause)}</span>` : ''}${l.fix ? `<b>תיקון</b><span>${esc(l.fix)}</span>` : ''}</div>${l.rule ? `<div class="rule"><b>כלל לצ'קליסט:</b> ${esc(l.rule)} <button class="btn small ghost" data-act="copy" data-text="${esc(l.rule)}">העתק</button></div>` : `<div class="rule" style="background:var(--panel-2);color:var(--ink-3)">עדיין אין כלל כללי. נסח כלל בלי שם לקוח או פרויקט, כדי שהסוכנים ילמדו ממנו.</div>`}</div>`;
 }
-function viewLessons() { const list = D.lessons.filter(l => matchQ(l.title, l.problem, l.cause, l.fix, l.rule, (l.tags || []).join(' '), projName(l.projectId))); return `<div class="toolbar"><button class="btn primary" data-act="newLesson">+ לקח</button><button class="btn" data-act="copyRules">העתק את כל הכללים</button></div>` + (list.map(lessonCard).join('') || '<div class="empty">אין לקחים</div>'); }
 function viewChecklists() {
   const list = D.checklists.filter(c => matchQ(c.name, c.items.map(i => i.text).join(' ')));
   return `<div class="toolbar"><button class="btn primary" data-act="newChecklist">+ רשימה</button></div><div class="grid">` + list.map(c => `<div class="item" style="margin:0"><div style="display:flex;gap:6px;align-items:center"><h4 style="flex:1">${esc(c.name)}</h4><span class="sub" style="margin:0">${c.items.filter(i => i.done).length}/${c.items.length}</span><button class="btn small ghost" data-act="resetChecklist" data-id="${c.id}">אפס</button><button class="btn small ghost" data-act="editChecklist" data-id="${c.id}">עריכה</button></div>${c.items.map(i => `<label class="check ${i.done ? 'done' : ''}"><input type="checkbox" data-act="checkItem" data-c="${c.id}" data-i="${i.id}" ${i.done ? 'checked' : ''}><span>${esc(i.text)}</span><span style="flex:1"></span><button class="btn small ghost" data-act="delItem" data-c="${c.id}" data-i="${i.id}" title="מחיקת פריט">×</button></label>`).join('')}<div class="addline"><input placeholder="פריט חדש + Enter" data-additem="${c.id}"></div></div>`).join('') + `</div>` + (D.checklists.length ? '' : '<div class="empty">אין רשימות</div>');
@@ -939,7 +921,7 @@ function viewKnowledge() {
   let h = `<div class="tabs">${K_TABS.map(([k, l]) => `<button class="chip ${ui.kTab === k ? 'on' : ''}" data-act="kTab" data-k="${k}">${l}</button>`).join('')}</div>`;
   if (ui.kTab === 'rules') {
     const rules = D.lessons.filter(l => l.rule && matchQ(l.rule, l.title, (l.tags || []).join(' ')));
-    h += `<div class="item"><h4>כללים מהלקחים באפליקציה (${rules.length})</h4>${rules.map(l => `<div class="ms"><span style="flex:1">${esc(l.rule)}</span>${(l.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}</div>`).join('') || '<div class="empty">אין עדיין כללים</div>'}</div>`;
+    h += `<div class="item"><div style="display:flex;gap:8px;align-items:center"><h4 style="flex:1">כללים מהלקחים באפליקציה (${rules.length})</h4>${rules.length ? '<button class="btn small ghost" data-act="copyRules">העתק את כל הכללים</button>' : ''}</div>${rules.map(l => `<div class="ms"><span style="flex:1">${esc(l.rule)}</span>${(l.tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join(' ')}</div>`).join('') || '<div class="empty">אין עדיין כללים</div>'}</div>`;
   }
   h += `<div id="kdoc" class="item">${Files.knowledgeAvailable() ? 'טוען…' : 'כדי לראות את הידע מהמאגר engineering-os, חבר את התיקייה Git, או הפעל סנכרון GitHub עם גישה ל-engineering-os.'}</div>`;
   return h;
@@ -995,9 +977,9 @@ function viewSettings() {
 function fieldHtml(f, v) {
   const id = 'f_' + f.key; let input;
   if (f.type === 'textarea') input = `<textarea id="${id}" name="${f.key}">${esc(v)}</textarea>`;
-  else if (f.type === 'project') input = `<select id="${id}" name="${f.key}">${projectOptions(v || '')}</select>`;
+  else if (f.type === 'project') input = `<select id="${id}" name="${f.key}">${projectOptions(v || '', f.required)}</select>`;
   else if (f.type === 'select') input = `<select id="${id}" name="${f.key}">${f.options.map(([val, label]) => `<option value="${esc(val)}" ${String(v ?? '') === String(val) ? 'selected' : ''}>${esc(label)}</option>`).join('')}</select>`;
-  else input = `<input id="${id}" name="${f.key}" type="${f.type === 'date' ? 'date' : 'text'}" value="${esc(f.type === 'tags' ? (v || []).join(', ') : v)}" ${f.dir ? `dir="${f.dir}"` : ''} autocomplete="off">`;
+  else input = `<input id="${id}" name="${f.key}" type="${f.type === 'date' ? 'date' : 'text'}" value="${esc(f.type === 'tags' ? (v || []).join(', ') : v)}" ${f.dir ? `dir="${f.dir}"` : ''} ${f.list ? `list="dl_${f.key}"` : ''} autocomplete="off">` + (f.list ? `<datalist id="dl_${f.key}">${f.list.map(o => `<option value="${esc(o)}">`).join('')}</datalist>` : '');
   return `<div class="field"><label for="${id}">${esc(f.label)}</label>${input}${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''}</div>`;
 }
 /* Closing a dialog with unsaved changes asks first. Returns the close function to use for cancel, Escape and outside clicks. */
@@ -1034,26 +1016,26 @@ function addLog(t, text, from, to) { t.log = t.log || []; t.log.push({ id: uid('
 function changeStatus(t, s) {
   if (t.status === s) return false;
   addLog(t, `סטטוס: ${t.status} ← ${s}`, t.status, s);
-  t.status = s; t.statusSince = stamp(); t.doneAt = s === 'DONE' ? stamp() : null; if (s === 'DONE') delete t.focus; return true;
+  t.status = s; t.statusSince = stamp(); t.doneAt = s === 'DONE' ? stamp() : null; if (s === 'DONE') delete t.focus;
+  return true;
 }
 function setStatus(t, s) { if (changeStatus(t, s)) commit(); }
 /* When did the task enter its current status: the field, or the last status change in the log. Unknown → null. */
 function statusSince(t) { if (t.statusSince) return t.statusSince; const l = (t.log || []).filter(e => e.to === t.status).pop(); return l ? l.at : null; }
-function sinceChip(t) { const s = statusSince(t); return s ? `<span class="age" title="בסטטוס ${esc(t.status)} מאז ${fmtDate(s)}">${sinceLabel(s)}</span>` : `<span class="age" title="לא ידוע מתי המשימה עברה לסטטוס הזה. אפשר לעדכן בחלון המשימה">—</span>`; }
-function starBtn(t) { return `<button class="star ${t.focus ? 'on' : ''}" data-act="toggleFocus" data-id="${t.id}" title="${t.focus ? 'הסר מהפוקוס' : 'סמן כפוקוס: יופיע ראשון בדף היום'}" aria-label="פוקוס" aria-pressed="${t.focus ? 'true' : 'false'}">${t.focus ? '★' : '☆'}</button>`; }
+function starBtn(t) { return `<button class="star ${t.focus ? 'on' : ''}" data-act="toggleFocus" data-id="${t.id}" title="${t.focus ? 'הסר מהפוקוס' : 'סמן כפוקוס: יופיע ראשון ברשימת המשימות של הפרויקט'}" aria-label="פוקוס" aria-pressed="${t.focus ? 'true' : 'false'}">${t.focus ? '★' : '☆'}</button>`; }
 function logHtml(t) { return (t.log || []).slice().reverse().map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:4px 0">עדיין אין עדכונים</div>'; }
 function editTask(t, preset) {
   const isNew = !t;
-  t = t || { id: uid('t'), projectId: preset ?? (ui.project !== 'all' ? ui.project : ui.lastProject || ''), title: '', status: 'NOT STARTED', priority: null, due: null, notes: '', log: [], created: stamp() };
+  t = t || { id: uid('t'), projectId: preset || (ui.view === 'project' && ui.openProject) || ui.lastProject || '', title: '', status: 'NOT STARTED', priority: null, due: null, notes: '', log: [], created: stamp() };
   openForm({
     title: isNew ? 'משימה חדשה' : 'עריכת משימה', values: Object.assign({}, t, { since: (statusSince(t) || '').slice(0, 10) }),
     fields: [{ key: 'title', label: 'משימה', required: true },
-      [{ key: 'projectId', label: 'פרויקט', type: 'project' }, { key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }],
+      [{ key: 'projectId', label: 'פרויקט', type: 'project', required: true }, { key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }],
       [{ key: 'priority', label: 'עדיפות', type: 'select', options: [['', '—'], ['1', '1 · עליונה'], ['2', '2 · שנייה'], ['3', '3 · שלישית']] }, { key: 'due', label: 'תאריך יעד', type: 'date' }],
       ...(isNew ? [] : [{ key: 'since', label: 'בסטטוס הנוכחי מאז', type: 'date', hint: 'מתעדכן לבד כשמשנים סטטוס. אפשר לתקן ידנית' }]),
       { key: 'notes', label: 'הערות', type: 'textarea' }],
-    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(t)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raTask">הפעל סוכן על המשימה</button></div>`,
-      bind: bg => { bg.querySelector('#raTask').onclick = () => runAgent({ pid: t.projectId, focus: t.title + (t.notes ? `. הערות: ${t.notes}` : '') }); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
+    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(t)}</div></div><div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn small" type="button" id="raTask">הפעל סוכן על המשימה</button>${t.status === 'DONE' ? '<button class="btn small" type="button" id="toAch" title="יוצר הישג ביומן ההישגים עם שם המשימה והפרויקט. אפשר לערוך לפני השמירה">הפוך להישג</button>' : ''}</div>`,
+      bind: bg => { bg.querySelector('#raTask').onclick = () => runAgent({ pid: t.projectId, focus: t.title + (t.notes ? `. הערות: ${t.notes}` : '') }); const ta = bg.querySelector('#toAch'); if (ta) ta.onclick = () => { bg.querySelector('[data-m="cancel"]').click(); if (!bg.isConnected) editAch(null, { projectId: t.projectId, title: t.title, date: t.doneAt ? ymd(new Date(t.doneAt)) : today() }); }; const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(t, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(t); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); } },
     onSave: v => {
       const st = v.status, sinceIn = v.since, since0 = (statusSince(t) || '').slice(0, 10); delete v.status; delete v.since;
       Object.assign(t, v, { priority: v.priority ? Number(v.priority) : null, due: v.due || null });
@@ -1141,25 +1123,21 @@ function editProject(p) {
       { key: 'notes', label: 'הערות', type: 'textarea' },
       { key: 'refGroups', label: 'קבוצות רכיבים לניתוח תקלות', type: 'textarea', hint: 'שורה לכל קבוצה: שם, נקודתיים ורשימת רכיבים. למשל: FPGA (U26): U26, FB1, FB2, FB3, FPGA' }],
     onSave: v => { Object.assign(p, v); touch(p); if (isNew) D.projects.push(p); delete fileCache[p.repoFolder]; commit(); },
-    onDelete: isNew ? null : () => { const n = D.tasks.filter(t => t.projectId === p.id).length; if (n && !confirm(`לפרויקט יש ${n} משימות. הן יישארו בלי פרויקט. להמשיך?`)) return; removeRec(D.projects, p); ui.view = 'projects'; commit(); }
+    onDelete: isNew ? null : () => { const n = D.tasks.filter(t => t.projectId === p.id).length; if (n && !confirm(`לפרויקט יש ${n} משימות. הן יישארו בלי פרויקט ויופיעו בתחתית דף הפרויקטים. להמשיך?`)) return; removeRec(D.projects, p); ui.view = 'projects'; commit(); }
   });
 }
 function editMilestone(p, m) {
   const isNew = !m; m = m || { id: uid('m'), name: '', date: '', done: false };
   openForm({ title: isNew ? 'אבן דרך חדשה' : 'עריכת אבן דרך', values: m, fields: [[{ key: 'name', label: 'שם (למשל CDR)', required: true }, { key: 'date', label: 'תאריך', type: 'date' }]],
-    onSave: v => { Object.assign(m, v); if (isNew) p.milestones.push(m); p.journal.push({ id: uid('j'), at: stamp(), text: `אבן דרך: ${m.name}${m.date ? ' · ' + fmtDate(m.date) : ''}` }); touch(p); commit(); },
-    onDelete: isNew ? null : () => { p.milestones = p.milestones.filter(x => x !== m); touch(p); commit(); } });
+    onSave: v => { const P = proj(p.id) || p; P.milestones = P.milestones || []; const M = isNew ? m : (P.milestones.find(x => x.id === m.id) || m); Object.assign(M, v); if (isNew || !P.milestones.includes(M)) P.milestones.push(M); P.journal.push({ id: uid('j'), at: stamp(), text: `אבן דרך: ${M.name}${M.date ? ' · ' + fmtDate(M.date) : ''}` }); touch(P); commit(); },
+    onDelete: isNew ? null : () => { const P = proj(p.id) || p; P.milestones = P.milestones.filter(x => x.id !== m.id); touch(P); commit(); } });
 }
-function editPart(x, preset) {
-  const isNew = !x; x = x || { id: uid('pt'), projectId: preset || '', pn: '', description: '', kind: '', notes: '' };
-  openForm({ title: isNew ? 'פריט חדש' : 'עריכת פריט', values: x,
-    fields: [[{ key: 'pn', label: 'שם הפריט', required: true }, { key: 'kind', label: 'סוג', type: 'select', options: [['', '—'], ...['מוצר', 'פרויקט', 'מכלול', 'כרטיס', 'גיג', 'כבל', 'מכני', 'רכיב', 'אחר'].map(s => [s, s])] }], { key: 'description', label: 'תיאור' }, { key: 'projectId', label: 'פרויקט', type: 'project' }, { key: 'notes', label: 'הערות', type: 'textarea' }],
-    onSave: v => { Object.assign(x, v); touch(x); if (isNew) D.parts.push(x); commit(); }, onDelete: isNew ? null : () => { removeRec(D.parts, x); commit(); } });
-}
-function editAch(a, preset) {
-  const isNew = !a; a = a || { id: uid('a'), date: today(), projectId: preset || '', title: '', details: '' };
-  openForm({ title: isNew ? 'הישג חדש' : 'עריכת הישג', values: a, fields: [{ key: 'title', label: 'מה השגתי', required: true }, [{ key: 'date', label: 'תאריך', type: 'date' }, { key: 'projectId', label: 'פרויקט', type: 'project' }], { key: 'details', label: 'פרטים ותוצאה', type: 'textarea' }],
-    onSave: v => { Object.assign(a, v, { date: v.date || null, projectId: v.projectId || null }); touch(a); if (isNew) { a.ord = Math.max(0, ...D.achievements.map(x => x.ord || 0)) + 1; D.achievements.push(a); } commit(); }, onDelete: isNew ? null : () => { removeRec(D.achievements, a); commit(); } });
+function editAch(a, preset) { // preset: a project id, or { projectId, title, date } when made from a finished task
+  const isNew = !a, pre = preset && typeof preset === 'object' ? preset : { projectId: preset || '' };
+  a = a || { id: uid('a'), date: pre.date || today(), projectId: pre.projectId || '', title: pre.title || '', details: '' };
+  const groupsNow = [...new Set(D.achievements.map(x => String(x.group || '').trim()).filter(Boolean))];
+  openForm({ title: isNew ? 'הישג חדש' : 'עריכת הישג', values: a, fields: [{ key: 'title', label: 'מה השגתי', required: true }, { key: 'group', label: 'קבוצה (לא חובה)', list: groupsNow, hint: 'למשל PDU או כללי. הישגים באותה קבוצה מוצגים יחד, תחת כותרת' }, [{ key: 'date', label: 'תאריך', type: 'date' }, { key: 'projectId', label: 'פרויקט', type: 'project' }], { key: 'details', label: 'פרטים ותוצאה', type: 'textarea' }],
+    onSave: v => { Object.assign(a, v, { date: v.date || null, projectId: v.projectId || null }); if (!a.group) delete a.group; touch(a); if (isNew) { a.ord = Math.max(0, ...D.achievements.map(x => x.ord || 0)) + 1; D.achievements.push(a); } commit(); if (isNew) toast('נוסף ליומן ההישגים'); }, onDelete: isNew ? null : () => { removeRec(D.achievements, a); commit(); } });
 }
 function editLesson(l, preset) {
   const isNew = !l; l = l || { id: uid('l'), date: today(), projectId: preset || '', title: '', problem: '', cause: '', fix: '', rule: '', tags: [] };
@@ -1174,7 +1152,7 @@ function editChecklist(c) {
 }
 function moreSheet() {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
-  const items = VIEWS.filter(([k]) => !['today', 'tasks', 'projects', 'knowledge'].includes(k));
+  const items = VIEWS.filter(([k]) => !BNAV.some(([b]) => b === k));
   bg.innerHTML = `<div class="modal sheet"><div class="modal-h">עוד</div><div class="modal-b"><nav class="nav">${items.map(([k, l]) => `<button data-act="view" data-v="${k}"><span>${l}</span></button>`).join('')}<div class="sep"></div>${projectsSorted().filter(p => p.state === 'active').map(p => `<button class="proj" data-act="openProject" data-id="${p.id}"><span>${esc(p.name)}</span></button>`).join('')}</nav></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="close">סגירה</button></div></div>`;
   document.body.appendChild(bg);
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-m="close"]') || e.target.closest('[data-act]')) setTimeout(() => bg.remove(), 0); });
@@ -1264,6 +1242,26 @@ function exportRepairsCsv() {
   download(`repairs-${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 }
 
+/* Tasks marked DONE in the last 7 days, by project: shown in a window, with a button that copies them as text (weekly status, email). */
+function weekDone() {
+  const from = new Date(Date.now() - 7 * 864e5), fromIso = from.toISOString(), order = projectsSorted().map(p => p.id);
+  const ix = id => { const i = order.indexOf(id); return i < 0 ? 1e6 : i; };
+  const ts = D.tasks.filter(t => t.status === 'DONE' && t.doneAt && normTs(t.doneAt) >= fromIso).sort((a, b) => (ix(a.projectId) - ix(b.projectId)) || normTs(a.doneAt).localeCompare(normTs(b.doneAt)));
+  const by = new Map(); for (const t of ts) { const k = projName(t.projectId); if (!by.has(k)) by.set(k, []); by.get(k).push(t); }
+  const range = `מ-${fmtDate(ymd(from))} עד ${fmtDate(today())}`;
+  return { n: ts.length, range, groups: [...by], text: `הושלם ב-7 הימים האחרונים (${range}):\n\n` + [...by].map(([k, arr]) => k + '\n' + arr.map(t => `• ${t.title} (${fmtDay(t.doneAt)})`).join('\n')).join('\n\n') };
+}
+function showWeekDone() {
+  const w = weekDone(), bg = document.createElement('div'); bg.className = 'modal-bg';
+  const body = w.n ? `<div class="sub">${w.range} · ${w.n} משימות</div>` + w.groups.map(([name, arr]) => `<div class="wk-p"><span>${esc(name)}</span><span class="count">${arr.length}</span></div>` + arr.map(t => `<div class="wk-t"><span>${esc(t.title)}</span><span class="due">${fmtDay(t.doneAt)}</span></div>`).join('')).join('')
+    : `<div class="empty" style="padding:6px 0">לא סומנו משימות כבוצעות ב-7 הימים האחרונים (${w.range}).</div>`;
+  bg.innerHTML = `<div class="modal" role="dialog" aria-label="מה סיימתי השבוע"><div class="modal-h">מה סיימתי השבוע</div><div class="modal-b"><div class="wk">${body}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="close">סגירה</button>${w.n ? '<button class="btn primary" data-m="copy">העתק</button>' : ''}</div></div>`;
+  document.body.appendChild(bg);
+  bg.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (e.target === bg || m === 'close') bg.remove(); else if (m === 'copy') copy(w.text); });
+  bg.addEventListener('keydown', e => { if (e.key === 'Escape') bg.remove(); });
+  if (!isMobile()) setTimeout(() => bg.querySelector('[data-m="copy"], [data-m="close"]')?.focus(), 0);
+}
+
 /* ================= Export / import ================= */
 function exportCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
@@ -1281,18 +1279,10 @@ document.addEventListener('click', async e => {
   const d = el.dataset, find = (arr, id) => arr.find(x => x.id === id);
   switch (d.act) {
     case 'view': ui.searchAll = false; ui.view = d.v; ui.openProject = null; ui.rSerial = ''; ui.rTok = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
-    case 'openProject': ui.searchAll = false; ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'openProject': ui.searchAll = false; ui.q = ''; $('#q').value = ''; ui.view = 'project'; ui.openProject = d.id; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'more': moreSheet(); break;
-    case 'searchOpen': ui.searchAll = false; ui.view = d.v; ui.openProject = null; if (d.v === 'tasks') { ui.statuses = []; ui.project = 'all'; ui.mode = 'list'; } if (d.v === 'repairs') { ui.rFilter = 'all'; ui.rProject = 'all'; ui.rSerial = ''; ui.rTok = ''; } render(); window.scrollTo(0, 0); break;
+    case 'searchOpen': ui.searchAll = false; ui.view = d.v; ui.openProject = null; if (d.v === 'repairs') { ui.rFilter = 'all'; ui.rProject = 'all'; ui.rSerial = ''; ui.rTok = ''; } render(); window.scrollTo(0, 0); break;
     case 'toggleFocus': { e.stopPropagation(); const t = find(D.tasks, d.id); if (!t) break; if (t.focus) delete t.focus; else t.focus = true; touch(t); commit(); toast(t.focus ? 'סומן כפוקוס' : 'הוסר מהפוקוס'); break; }
-    case 'showStuck': ui.searchAll = false; ui.view = 'tasks'; ui.mode = 'list'; ui.project = 'all'; ui.statuses = ['WAITING', 'DEBUG']; render(); window.scrollTo(0, 0); break;
-    case 'showNext': ui.searchAll = false; ui.view = 'tasks'; ui.mode = 'list'; ui.project = 'all'; ui.statuses = ['NOT STARTED', 'IN PROCESS']; render(); window.scrollTo(0, 0); break;
-    case 'recentMore': ui.recentMore = !ui.recentMore; renderMain(); break;
-    case 'fold': ui.folded = ui.folded.includes(d.id) ? ui.folded.filter(x => x !== d.id) : [...ui.folded, d.id]; render(); break;
-    case 'foldAll': { const all = groupIds(); ui.folded = all.every(id => ui.folded.includes(id)) ? [] : all; render(); break; }
-    case 'mode': ui.mode = d.m; render(); break;
-    case 'toggleStatus': ui.statuses = ui.statuses.includes(d.s) ? ui.statuses.filter(s => s !== d.s) : [...ui.statuses, d.s]; render(); break;
-    case 'hideDone': ui.hideDone = !ui.hideDone; render(); break;
     case 'kTab': ui.kTab = d.k; render(); break;
     case 'newTask': editTask(null, d.p); break;
     case 'editTask': editTask(find(D.tasks, d.id)); break;
@@ -1312,8 +1302,6 @@ document.addEventListener('click', async e => {
     case 'editProject': editProject(find(D.projects, d.id)); break;
     case 'newMilestone': editMilestone(find(D.projects, d.id)); break;
     case 'editMilestone': { const p = find(D.projects, d.p); editMilestone(p, p.milestones.find(m => m.id === d.m)); break; }
-    case 'newPart': editPart(null, d.p); break;
-    case 'editPart': editPart(find(D.parts, d.id)); break;
     case 'newAch': editAch(null, d.p); break;
     case 'editAch': editAch(find(D.achievements, d.id)); break;
     case 'newLesson': editLesson(null, d.p); break;
@@ -1326,7 +1314,9 @@ document.addEventListener('click', async e => {
     case 'openKFile': Files.open(d.path, true); break;
     case 'reloadFiles': loadProjectFiles(true); break;
     case 'copy': e.stopPropagation(); copy(d.text); break;
-    case 'copyAch': copy(D.achievements.slice().sort(achSort).map(a => `• ${a.title}${a.details ? ' — ' + a.details : ''}${a.projectId ? ` (${projName(a.projectId)})` : ''}${a.date ? ' ' + fmtDate(a.date) : ''}`).join('\n')); break;
+    case 'copyAch': copy(achGroups(D.achievements).map(([g, as]) => (g ? `(${g})\n` : '') + as.map(a => `• ${a.title}${a.details ? ' — ' + a.details : ''}${a.projectId ? ` (${projName(a.projectId)})` : ''}${a.date ? ' ' + fmtDate(a.date) : ''}`).join('\n')).join('\n\n')); break;
+    case 'weekDone': showWeekDone(); break;
+    case 'foldDone': ui.doneFold = Object.assign({}, ui.doneFold, { [d.k]: d.f !== '1' }); render(); break;
     case 'copyRules': { const r = D.lessons.filter(l => l.rule).map(l => '- ' + l.rule); if (r.length) copy(r.join('\n')); else toast('אין עדיין כללים בלקחים'); break; }
     case 'connect': connectFolder(); break;
     case 'reconnect': reconnect(); break;
@@ -1348,16 +1338,15 @@ document.addEventListener('click', async e => {
 document.addEventListener('change', e => {
   const el = e.target, d = el.dataset;
   if (d.act === 'setStatus') { const t = D.tasks.find(x => x.id === d.id) || D.repairs.find(x => x.id === d.id); if (t) setStatus(t, el.value); }
+  else if (d.act === 'tickTask') { const t = D.tasks.find(x => x.id === d.id); if (t) tickTask(t, el.checked); }
   else if (d.act === 'rProject') { ui.rProject = el.value; render(); }
-  else if (d.act === 'filterProject') { ui.project = el.value; render(); }
   else if (d.act === 'checkItem') { const c = D.checklists.find(x => x.id === d.c), i = c?.items.find(x => x.id === d.i); if (i) { i.done = el.checked; touch(c); commit(); } }
   else if (d.act === 'msDone') { const p = D.projects.find(x => x.id === d.p), m = p?.milestones.find(x => x.id === d.m); if (m) { m.done = el.checked; if (m.done) p.journal.push({ id: uid('j'), at: stamp(), text: `הושלמה אבן דרך: ${m.name}` }); touch(p); commit(); } }
 });
 document.addEventListener('submit', e => {
   const f = e.target; if (f.dataset.act !== 'quick') return; e.preventDefault();
-  const title = f.elements.qt.value.trim(); if (!title) return;
-  const pid = f.elements.qp.value, st = f.elements.qs.value;
-  D.tasks.push({ id: uid('t'), projectId: pid, title, status: st, statusSince: stamp(), priority: null, due: null, notes: '', log: [], created: stamp(), updated: stamp(), doneAt: st === 'DONE' ? stamp() : null });
+  const title = f.elements.qt.value.trim(), pid = f.dataset.p; if (!title || !proj(pid)) return;
+  D.tasks.push({ id: uid('t'), projectId: pid, title, status: 'NOT STARTED', statusSince: stamp(), priority: null, due: null, notes: '', log: [], created: stamp(), updated: stamp(), doneAt: null });
   ui.lastProject = pid; commit(); toast('נוספה משימה'); setTimeout(() => $('.quick input')?.focus(), 0);
 });
 document.addEventListener('keydown', e => {
@@ -1371,14 +1360,10 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Escape' && t.id === 'q') { t.value = ''; ui.q = ''; ui.searchAll = false; renderMain(); t.blur(); }
 });
 $('#q').addEventListener('input', e => { ui.q = e.target.value; ui.searchAll = true; renderMain(); });
-$('#fab').addEventListener('click', () => ui.view === 'repairs' ? editRepair(null) : editTask(null));
-document.addEventListener('dragstart', e => { const c = e.target.closest?.('[data-drag]'); if (c) { e.dataTransfer.setData('text/plain', c.dataset.drag); e.dataTransfer.effectAllowed = 'move'; } });
-document.addEventListener('dragover', e => { const col = e.target.closest?.('[data-drop]'); if (col) { e.preventDefault(); col.classList.add('drop'); } });
-document.addEventListener('dragleave', e => { const col = e.target.closest?.('[data-drop]'); if (col && !col.contains(e.relatedTarget)) col.classList.remove('drop'); });
-document.addEventListener('drop', e => { const col = e.target.closest?.('[data-drop]'); if (!col) return; e.preventDefault(); col.classList.remove('drop'); const t = D.tasks.find(x => x.id === e.dataTransfer.getData('text/plain')); if (t) setStatus(t, col.dataset.drop); });
+$('#fab').addEventListener('click', () => ui.view === 'repairs' ? editRepair(null) : editTask(null)); // editTask picks the open project
 $('#importFile').addEventListener('change', async e => {
   const file = e.target.files[0]; e.target.value = ''; if (!file) return;
-  try { const data = normalize(JSON.parse(await file.text())); if (!confirm(`לייבא ${data.tasks.length} משימות ו-${data.projects.length} פרויקטים? הנתונים ימוזגו עם הקיימים.`)) return; D = mergeData(D, data); commit(); toast('הייבוא הושלם'); }
+  try { const data = normalize(JSON.parse(await file.text())); if (!confirm(`לייבא ${data.tasks.length} משימות ו-${data.projects.length} פרויקטים? הנתונים ימוזגו עם הקיימים.`)) return; mergeIntoD(data); commit(); toast('הייבוא הושלם'); }
   catch (err) { toast('קובץ לא תקין: ' + err.message); }
 });
 window.matchMedia('(max-width: 900px)').addEventListener?.('change', () => renderSave());
