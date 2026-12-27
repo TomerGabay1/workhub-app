@@ -33,6 +33,9 @@
 .hot .lbl { font-size: 12px; color: var(--ink-3); margin-inline-end: 4px; }
 button.kpi { font: inherit; color: inherit; text-align: start; cursor: pointer; }
 .rsum { margin-bottom: 10px; }
+.rhist { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px 12px; font-size: 13px; }
+.rh-h { font-weight: 600; margin: 4px 0; } .rh-h:not(:first-child) { margin-top: 10px; }
+.rh summary { cursor: pointer; padding: 5px 0; } .rh summary .sub { display: block; padding-inline-start: 16px; color: var(--ink-3); font-size: 12px; } .rh .rc-b { margin: 2px 14px 8px; }
 .rc { padding: 12px 14px; border-bottom: 1px solid var(--line); }
 .rc:last-child { border-bottom: 0; }
 .rc-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
@@ -1201,7 +1204,6 @@ function viewRepairs() {
   let h = `<div class="kpis">${kpi(open, 'פתוחים', 'open')}${kpi(n('DONE'), 'תוקנו (DONE)', 'DONE')}${kpi(n('FAILED'), 'נכשלו (FAILED)', 'FAILED')}${kpi(scope.length, 'תיקונים בסך הכול', 'all')}${kpi(sc.size, 'כרטיסים', 'cards')}${kpi([...sc.values()].filter(x => x > 1).length, 'כרטיסים שחזרו', 'repeat')}</div>`;
   const projs = [...new Set(D.repairs.map(r => r.projectId))].filter(Boolean);
   h += `<div class="toolbar"><button class="btn primary" data-act="newRepair" data-serial="${esc(ui.rSerial)}">${ui.rSerial ? '+ תיקון לכרטיס' : '+ תיקון'}</button>`;
-  h += [['open', 'פתוחים'], ['all', 'הכול'], ['DONE', 'DONE'], ['FAILED', 'FAILED']].map(([f, l]) => `<button class="chip ${ui.rFilter === f ? 'on' : ''}" data-act="rFilter" data-f="${f}">${l}</button>`).join('');
   if (projs.length > 1 || (ui.rProject !== 'all')) h += `<select class="btn" data-act="rProject" aria-label="פרויקט"><option value="all">כל הפרויקטים</option>${projectsSorted().filter(p => projs.includes(p.id)).map(p => `<option value="${p.id}" ${ui.rProject === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>`;
   if (ui.rTok) h += `<button class="chip on" data-act="rTok" data-t="${esc(ui.rTok)}"><span dir="ltr">${esc(ui.rTok)}</span> ✕</button>`;
   if (ui.rSerial) h += `<button class="chip on" data-act="rSerial" data-s="${esc(ui.rSerial)}">כרטיס <span dir="ltr">${esc(ui.rSerial)}</span> ✕</button>`;
@@ -1214,6 +1216,42 @@ function viewRepairs() {
   const what = ui.rSerial ? 'כל התיקונים של הכרטיס' : ui.rTok ? 'תיקונים שמזכירים את הפריט שנבחר' : { open: 'תיקונים פתוחים', DONE: 'תיקונים שהושלמו', FAILED: 'תיקונים שנכשלו' }[ui.rFilter] || 'כל התיקונים';
   h += `<div class="head-row" id="rlist"><h3>${what} (${list.length})</h3></div>`;
   return h + `<div class="group">${list.sort(rSort).map(r => repairCard(r, sc.get(r.serial))).join('')}</div>`;
+}
+/* History inside the repair dialog: earlier repairs of the same card, and repairs of other cards in the same project with something in common
+   (component, channel or a rare word in the symptom). A shared item weighs more the fewer repairs mention it. */
+const SIM_STOP = new Set('לא אין של על את גם או עם אחרי לפני היה הייתה הוא היא כרטיס הכרטיס יחידה היחידה תקין תקינה תקינים בעיה הבעיה בבדיקה בדיקה נמצא כמו יש רק זה כי'.split(' '));
+function simKeys(r) {
+  const words = String(r.symptom || '').toUpperCase().match(/[א-תA-Z][א-תA-Z"']{2,}/g) || [];
+  return new Set([...rTokens(r), ...words.filter(w => !SIM_STOP.has(w))]);
+}
+function repairHistory(r) {
+  const serial = String(r.serial || '').trim(), bySeq = (a, b) => (b.seq || 0) - (a.seq || 0);
+  const pool = D.repairs.filter(x => x.id !== r.id && x.projectId === r.projectId);
+  const same = serial ? pool.filter(x => x.serial === serial).sort(bySeq) : [];
+  const mine = simKeys(r), keys = new Map(pool.map(x => [x, simKeys(x)])), df = new Map();
+  for (const ks of keys.values()) for (const k of ks) df.set(k, (df.get(k) || 0) + 1);
+  const parts = new Set(rTokens(r));
+  const score = x => { let n = 0; for (const k of keys.get(x)) if (mine.has(k)) n += Math.log((pool.length + 1) / df.get(k)) * (parts.has(k) ? 1.5 : 1); return n; };
+  const similar = pool.filter(x => x.serial !== serial && (x.cause || x.action)).map(x => [x, score(x)]).filter(([, n]) => n >= 3).sort((a, b) => b[1] - a[1] || bySeq(a[0], b[0])).slice(0, 3).map(([x]) => x);
+  return { same, similar };
+}
+function historyHtml(r) {
+  const { same, similar } = repairHistory(r);
+  const row = (l, v) => v ? `<div><span class="lbl">${l}</span>${esc(v)}</div>` : '';
+  const item = (x, withSerial) => `<details class="rh"><summary>${withSerial ? `<span class="mono" dir="ltr">${esc(x.serial)}</span> · ` : ''}${esc(x.symptom)} <span class="sub">${[x.status, x.stage, fmtDate(x.date)].filter(Boolean).map(esc).join(' · ')}</span></summary><div class="rc-b" style="cursor:default">${row('זיהוי', x.cause) + row('טיפול', x.action) || '<div class="sub">לא נרשמו זיהוי או טיפול</div>'}</div></details>`;
+  return (same.length ? `<div class="rh-h">הכרטיס כבר מופיע ביומן ${same.length === 1 ? 'פעם אחת' : same.length + ' פעמים'}</div>` + same.map(x => item(x)).join('') : '')
+    + (similar.length ? `<div class="rh-h">תקלות דומות בכרטיסים אחרים</div>` + similar.map(x => item(x, true)).join('') : '');
+}
+/* Keeps the history up to date while typing. In a new repair, a known card fills in its last unit number until the user types one. */
+function bindHistory(bg, r, isNew) {
+  const f = bg.querySelector('form').elements, box = document.createElement('div'); box.className = 'rhist'; let auto = '', last = null;
+  bg.querySelector('form .two').after(box);
+  const upd = () => {
+    const now = { id: r.id, projectId: f.projectId.value, serial: f.serial.value.trim(), symptom: f.symptom.value, cause: f.cause.value, action: f.action.value };
+    if (isNew && (f.unit.value === '' || f.unit.value === auto)) { auto = (repairHistory(now).same.find(x => x.unit) || {}).unit || ''; f.unit.value = auto; }
+    const h = historyHtml(now); if (h === last) return; last = h; box.innerHTML = h; box.hidden = !h; // unchanged → keep what the user unfolded
+  };
+  f.serial.form.addEventListener('input', upd); f.projectId.addEventListener('change', upd); upd();
 }
 function origHtml(r) {
   const o = r.orig; if (!o) return '';
@@ -1231,8 +1269,8 @@ function editRepair(r, preset = {}) {
       { key: 'symptom', label: 'תיאור התקלה', type: 'textarea', required: true },
       { key: 'cause', label: 'זיהוי הבעיה', type: 'textarea' },
       { key: 'action', label: 'טיפול / הערות', type: 'textarea' }],
-    extra: isNew ? null : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raRep">בדיקה עם troubleshooter</button></div>${origHtml(r)}`,
-      bind: bg => { const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט.` }); } },
+    extra: isNew ? { html: '', bind: bg => bindHistory(bg, r, true) } : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raRep">בדיקה עם troubleshooter</button></div>${origHtml(r)}`,
+      bind: bg => { bindHistory(bg, r, false); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט. מזהה התיקון ביומן: ${r.id}.` }); } },
     onSave: v => {
       const prev = r.status;
       if (!isNew && v.status !== prev) addLog(r, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
@@ -1299,12 +1337,11 @@ document.addEventListener('click', async e => {
     case 'newRepair': editRepair(null, { projectId: d.p, serial: d.serial }); break;
     case 'editRepair': editRepair(find(D.repairs, d.id)); break;
     case 'quickRepair': { e.stopPropagation(); const r = find(D.repairs, d.id); quickUpdate(r, r.serial + ' · ' + r.symptom); break; }
-    case 'rFilter': ui.rFilter = d.f; render(); break;
     case 'rKpi': ui.rFilter = d.f; ui.rSerial = ''; ui.rTok = ''; render(); { const x = $('#rlist'); if (x && x.getBoundingClientRect().top > innerHeight * 0.6) x.scrollIntoView({ block: 'start' }); } break;
     case 'rHotToggle': e.preventDefault(); ui.rHotOpen = !(ui.rHotOpen ?? !isMobile()); render(); break;
     case 'rSerial': e.stopPropagation(); ui.rSerial = ui.rSerial === d.s ? '' : d.s; if (ui.rSerial) ui.rFilter = 'all'; ui.view = 'repairs'; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'rTok': ui.rTok = ui.rTok === d.t ? '' : d.t; if (ui.rTok) ui.rFilter = 'all'; render(); break;
-    case 'openRepairs': rResetCards(); ui.view = 'repairs'; ui.rProject = d.p; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
+    case 'openRepairs': ui.view = 'repairs'; ui.rFilter = 'all'; ui.rTok = ''; ui.rProject = d.p; ui.openProject = null; ui.rSerial = ''; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'exportRepairs': exportRepairsCsv(); break;
     case 'newProject': editProject(null); break;
     case 'editProject': editProject(find(D.projects, d.id)); break;
