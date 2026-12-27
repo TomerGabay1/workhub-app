@@ -32,6 +32,15 @@
 .hot { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; }
 .hot .lbl { font-size: 12px; color: var(--ink-3); margin-inline-end: 4px; }
 button.kpi { font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.tp { border-bottom: 1px solid var(--line); } .tp:last-child { border-bottom: 0; }
+.tp-h { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; width: 100%; padding: 11px 14px; border: 0; background: none; font: inherit; color: inherit; text-align: start; cursor: pointer; }
+.tp-h:hover { background: var(--panel-2); } .tp-t { font-weight: 600; } .tp-n { grid-column: 1 / -1; color: var(--ink-2); font-size: 13px; }
+.tp.closed .tp-t { color: var(--ink-3); }
+.tp-b { padding: 4px 14px 14px; display: grid; gap: 10px; }
+.tp-p { display: grid; grid-template-columns: 84px 1fr; gap: 10px; line-height: 1.55; } .tp-p > b { font-size: 12px; color: var(--ink-3); padding-top: 2px; } .tp-p > div { white-space: pre-line; overflow-wrap: anywhere; min-width: 0; }
+.tp-f, .tp-a { display: flex; flex-wrap: wrap; gap: 6px; } .tp-f a.btn { text-decoration: none; } .tp-f .btn { max-width: 100%; white-space: normal; }
+.tp-l { cursor: pointer; padding: 2px 0; } .tp-l:hover { color: var(--accent); }
+.tp-hist summary { cursor: pointer; font-size: 13px; color: var(--ink-3); }
 .rsum { margin-bottom: 10px; }
 .rhist { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px 12px; font-size: 13px; }
 .rh-h { font-weight: 600; margin: 4px 0; } .rh-h:not(:first-child) { margin-top: 10px; }
@@ -111,9 +120,9 @@ button { cursor: pointer; }
 /* Status pill */
 .st { appearance: none; -webkit-appearance: none; border: 0; border-radius: 999px; padding: 3px 10px; font-size: 11px; font-weight: 700; letter-spacing: .3px; cursor: pointer; text-align: center; min-width: 98px; }
 .st[data-s="NOT STARTED"] { background: color-mix(in srgb, var(--s-ns) 16%, transparent); color: var(--s-ns); }
-.st[data-s="IN PROCESS"] { background: color-mix(in srgb, var(--s-ip) 16%, transparent); color: var(--s-ip); }
-.st[data-s="WAITING"] { background: color-mix(in srgb, var(--s-wa) 18%, transparent); color: var(--s-wa); }
-.st[data-s="DEBUG"] { background: color-mix(in srgb, var(--s-db) 16%, transparent); color: var(--s-db); }
+.st[data-s="IN PROCESS"], .st[data-s="בהקשחה ב-EIM"] { background: color-mix(in srgb, var(--s-ip) 16%, transparent); color: var(--s-ip); }
+.st[data-s="WAITING"], .st[data-s="בתיקון בחוץ"], .st[data-s="בתיקון בחוץ אצל THE"] { background: color-mix(in srgb, var(--s-wa) 18%, transparent); color: var(--s-wa); }
+.st[data-s="DEBUG"], .st[data-s="דיבאג מעבדת אלקטרוניקה"] { background: color-mix(in srgb, var(--s-db) 16%, transparent); color: var(--s-db); }
 .st[data-s="TESTING"] { background: color-mix(in srgb, var(--s-te) 16%, transparent); color: var(--s-te); }
 .st[data-s="DONE"] { background: color-mix(in srgb, var(--s-do) 16%, transparent); color: var(--s-do); }
 .st[data-s="FAILED"] { background: color-mix(in srgb, var(--s-fa) 16%, transparent); color: var(--s-fa); }
@@ -317,9 +326,12 @@ mark { background: color-mix(in srgb, var(--s-wa) 35%, transparent); color: inhe
 'use strict';
 /* Work Hub v2 — local-first tasks, projects and knowledge. Laptop: folder access. Phone and laptop: sync through a private GitHub repository. */
 const STATUSES = ['NOT STARTED', 'IN PROCESS', 'WAITING', 'DEBUG', 'TESTING', 'DONE', 'FAILED'];
-const STATUS_VAR = { 'NOT STARTED': '--s-ns', 'IN PROCESS': '--s-ip', 'WAITING': '--s-wa', 'DEBUG': '--s-db', 'TESTING': '--s-te', 'DONE': '--s-do', 'FAILED': '--s-fa' };
+const STATUS_VAR = { 'NOT STARTED': '--s-ns', 'IN PROCESS': '--s-ip', 'WAITING': '--s-wa', 'DEBUG': '--s-db', 'TESTING': '--s-te', 'DONE': '--s-do', 'FAILED': '--s-fa', 'דיבאג מעבדת אלקטרוניקה': '--s-db', 'בתיקון בחוץ': '--s-wa', 'בתיקון בחוץ אצל THE': '--s-wa', 'בהקשחה ב-EIM': '--s-ip' };
+/* Card repairs also have statuses that say where the card is now (27.12). Tasks do not. All of them count as open. */
+const REPAIR_STATUSES = STATUSES.flatMap(s => s === 'DEBUG' ? [s, 'דיבאג מעבדת אלקטרוניקה', 'בתיקון בחוץ', 'בתיקון בחוץ אצל THE', 'בהקשחה ב-EIM'] : [s]);
+const statusesOf = r => 'serial' in r ? REPAIR_STATUSES : STATUSES;
 const PSTATES = { active: 'פעיל', paused: 'מוקפא', done: 'הסתיים', archived: 'ארכיון' };
-const COLLS = ['projects', 'tasks', 'repairs', 'achievements', 'lessons', 'checklists'];
+const COLLS = ['projects', 'tasks', 'topics', 'repairs', 'achievements', 'lessons', 'checklists'];
 const LS_CACHE = 'workhub-cache', LS_UI = 'workhub-ui', LS_GH = 'workhub-gh', LS_LEGACY = 'workhub-data';
 /* 02.12: the Today, Tasks, Lessons and Items pages were removed. Tasks live inside each project; lessons are shown in the project page. */
 const VIEWS = [['projects', 'פרויקטים'], ['repairs', 'תיקוני כרטיסים'], ['knowledge', 'ידע'], ['achievements', 'יומן הישגים'], ['checklists', "צ'קליסטים"], ['settings', 'הגדרות']];
@@ -341,7 +353,7 @@ const normTs = s => { if (typeof s === 'string' && s.includes('T') && !/Z$|[+-]\
 const looksLikePath = s => /^[a-zA-Z]:[\\/]|\\\\|^\/|[\\/].*[\\/]/.test(s || '');
 
 /* ================= Data model ================= */
-function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], repairs: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
+function emptyData() { return { schema: 'workhub/2', updated: stamp(), statuses: STATUSES.slice(), projects: [], tasks: [], topics: [], repairs: [], achievements: [], lessons: [], checklists: [], deleted: [] }; }
 function normalize(d) {
   d = Object.assign(emptyData(), d || {});
   for (const k of COLLS) if (!Array.isArray(d[k])) d[k] = [];
@@ -366,6 +378,7 @@ function normalize(d) {
   }
   for (const c of d.checklists) if (!Array.isArray(c.items)) c.items = [];
   for (const r of d.repairs) if (!Array.isArray(r.log)) r.log = [];
+  for (const x of d.topics) { if (!Array.isArray(x.log)) x.log = []; if (!Array.isArray(x.files)) x.files = []; if (!Array.isArray(x.cards)) x.cards = []; }
   for (const k of COLLS) for (const r of d[k]) { if (r.updated) r.updated = normTs(r.updated); if (r.created) r.created = normTs(r.created); if (!r.created) r.created = BACKFILL_TS; if (!r.updated) r.updated = r.created; }
   d.schema = 'workhub/2';
   return d;
@@ -550,14 +563,18 @@ async function dailyBackup() {
     const w = await (await b.getFileHandle(name, { create: true })).createWritable(); await w.write(prev); await w.close();
   } catch (e) { console.warn('backup', e); }
 }
-/* Drop-box for agents: data/local/import.json (same schema, may be partial) is merged once and then deleted. */
+/* Drop-box for agents: data/local/import.json and import-<name>.json (same schema, may be partial) are merged once and then deleted. */
 async function importDropbox() {
+  let n = 0;
   try {
-    const dir = await subdir(S.fs.dataDir, 'local'); if (!dir || !(await fileExists(dir, 'import.json'))) return false;
-    const txt = await readFileText(await dir.getFileHandle('import.json'));
-    if (txt.trim()) mergeIntoD(JSON.parse(txt));
-    await dir.removeEntry('import.json'); return true;
-  } catch (e) { console.warn('import', e); return false; }
+    const dir = await subdir(S.fs.dataDir, 'local'); if (!dir) return false;
+    const names = []; for await (const [name, h] of dir.entries()) if (h.kind === 'file' && /^import(-[\w-]+)?\.json$/.test(name)) names.push(name);
+    for (const name of names.sort()) {
+      try { const txt = await readFileText(await dir.getFileHandle(name)); if (txt.trim()) mergeIntoD(JSON.parse(txt)); await dir.removeEntry(name); n++; }
+      catch (e) { console.warn('import', name, e); } // a broken file stays in place and does not block the others
+    }
+  } catch (e) { console.warn('import', e); }
+  return n > 0;
 }
 async function checkLocalFile() {
   const f = S.fs; if (!f.fh || S.fsDirty) return;
@@ -770,6 +787,7 @@ function viewSearch() {
   group('משימות', tasks, t => `<div class="li" data-act="editTask" data-id="${t.id}"><span class="dot" style="background:var(${STATUS_VAR[t.status]})"></span><div class="grow"><div>${hl(t.title)}</div><div class="sub">${esc(projName(t.projectId))} · ${t.status}${matchQ(t.title) ? '' : ' · ' + snip(t.notes, (t.log || []).map(e => e.text).join(' · '), projName(t.projectId))}</div></div></div>`, '', 100);
   const reps = D.repairs.filter(r => matchQ(repairText(r))).sort(rSort);
   group('תיקוני כרטיסים', reps, r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})"></span><div class="grow"><div><span class="mono" dir="ltr">${hl(r.serial)}</span> · ${hl(r.symptom)}</div><div class="sub">${esc(r.stage || projName(r.projectId))} · ${r.status}${matchQ(r.serial, r.symptom) ? '' : ' · ' + snip(r.cause, r.action, r.unit, r.stage)}</div></div></div>`, 'repairs');
+  group('נושאים', D.topics.filter(x => matchQ(topicText(x))), x => `<div class="li" data-act="gotoTopic" data-id="${x.id}"><div class="grow"><div>${hl(x.title)}</div><div class="sub">${esc(projName(x.projectId))} · ${snip(x.now, x.why, x.found, x.decided, x.open, x.log.map(e => e.text).join(' · ')) || esc(x.now)}</div></div></div>`);
   group('פרויקטים', D.projects.filter(p => matchQ(p.name, p.code, p.notes, (p.journal || []).map(e => e.text).join(' '))), p => `<div class="li" data-act="openProject" data-id="${p.id}"><div class="grow"><div>${hl(p.name)}</div><div class="sub">${PSTATES[p.state] || ''}${matchQ(p.name) ? '' : ' · ' + snip(p.notes, (p.journal || []).map(e => e.text).join(' · '))}</div></div></div>`);
   group('לקחים', D.lessons.filter(l => matchQ(l.title, l.problem, l.cause, l.fix, l.rule, (l.tags || []).join(' '))), l => `<div class="li" data-act="editLesson" data-id="${l.id}"><div class="grow"><div>${hl(l.title)}</div><div class="sub">${esc(projName(l.projectId))}${matchQ(l.title) ? '' : ' · ' + snip(l.rule, l.problem, l.cause, l.fix)}</div></div></div>`);
   group('הישגים', D.achievements.filter(a => matchQ(a.title, a.details, a.group)), a => `<div class="li" data-act="editAch" data-id="${a.id}"><div class="grow"><div>${hl(a.title)}</div>${a.details ? `<div class="sub">${snip(a.details) || esc(a.details.slice(0, 120))}</div>` : ''}</div></div>`);
@@ -802,7 +820,7 @@ function renderMain() {
   if (ui.view === 'knowledge') loadKnowledge();
 }
 
-function statusSelect(t) { return `<select class="st" data-s="${t.status}" data-act="setStatus" data-id="${t.id}" aria-label="סטטוס">${STATUSES.map(s => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`; }
+function statusSelect(t) { return `<select class="st" data-s="${t.status}" data-act="setStatus" data-id="${t.id}" aria-label="סטטוס">${statusesOf(t).map(s => `<option value="${s}" ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select>`; }
 function dueChip(t) { if (!t.due) return ''; const over = t.status !== 'DONE' && t.due < today(); return `<span class="due ${over ? 'over' : ''}" title="תאריך יעד">${fmtDate(t.due)}</span>`; }
 function lastLog(t) { const l = (t.log || []).filter(e => !e.from).pop(); return l ? `<div class="notes">עדכון אחרון (${fmtWhen(l.at)}): ${esc(l.text)}</div>` : ''; }
 /* A task row: tick = DONE (struck through, kept for reading later); untick = back to the status it had before DONE. */
@@ -868,6 +886,7 @@ function viewProject() {
   const ts = D.tasks.filter(x => x.projectId === p.id && matchQ(x.title, x.notes));
   h += `<div class="head-row" style="margin-top:14px"><h3>משימות</h3><button class="btn small" data-act="newTask" data-p="${p.id}">+ משימה עם פרטים</button></div>`;
   h += quickAdd(p.id) + `<div class="group">${taskList(ts, p.id)}</div>`;
+  h += topicsHtml(p);
   h += `<div class="cards" style="margin-top:18px">`;
   h += `<div class="card2"><h3><span>אבני דרך</span><button class="btn small ghost" data-act="newMilestone" data-id="${p.id}">+ אבן דרך</button></h3><div style="padding:6px 14px">${(p.milestones || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')).map(m => `<div class="ms ${m.done ? 'done' : ''}"><input type="checkbox" data-act="msDone" data-p="${p.id}" data-m="${m.id}" ${m.done ? 'checked' : ''}><span class="n" style="flex:1">${esc(m.name)}</span><span class="due ${!m.done && m.date && m.date < t ? 'over' : ''}">${fmtDate(m.date)}</span><button class="btn small ghost" data-act="editMilestone" data-p="${p.id}" data-m="${m.id}">עריכה</button></div>`).join('') || '<div class="empty" style="padding:8px 0">אין אבני דרך</div>'}</div></div>`;
   h += `<div class="card2"><h3><span>יומן פרויקט</span></h3><div style="padding:8px 14px"><div class="addline"><input placeholder="מה התקדם היום? + Enter" data-journal="${p.id}"></div><div class="log">${journalLines(p).slice(0, 15).map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:6px 0">עדיין אין רשומות</div>'}</div></div></div>`;
@@ -1031,9 +1050,9 @@ function setStatus(t, s) { if (changeStatus(t, s)) commit(); }
 function statusSince(t) { if (t.statusSince) return t.statusSince; const l = (t.log || []).filter(e => e.to === t.status).pop(); return l ? l.at : null; }
 function starBtn(t) { return `<button class="star ${t.focus ? 'on' : ''}" data-act="toggleFocus" data-id="${t.id}" title="${t.focus ? 'הסר מהפוקוס' : 'סמן כפוקוס: יופיע ראשון ברשימת המשימות של הפרויקט'}" aria-label="פוקוס" aria-pressed="${t.focus ? 'true' : 'false'}">${t.focus ? '★' : '☆'}</button>`; }
 function logHtml(t) { return (t.log || []).slice().reverse().map(e => `<div class="e"><div class="when">${fmtWhen(e.at)}</div><div class="txt">${esc(e.text)}</div></div>`).join('') || '<div class="empty" style="padding:4px 0">עדיין אין עדכונים</div>'; }
-function editTask(t, preset) {
+function editTask(t, preset, topicId) {
   const isNew = !t;
-  t = t || { id: uid('t'), projectId: preset || (ui.view === 'project' && ui.openProject) || ui.lastProject || '', title: '', status: 'NOT STARTED', priority: null, due: null, notes: '', log: [], created: stamp() };
+  t = t || { id: uid('t'), projectId: preset || (ui.view === 'project' && ui.openProject) || ui.lastProject || '', title: '', status: 'NOT STARTED', priority: null, due: null, notes: '', log: [], created: stamp(), ...(topicId ? { topicId } : {}) };
   openForm({
     title: isNew ? 'משימה חדשה' : 'עריכת משימה', values: Object.assign({}, t, { since: (statusSince(t) || '').slice(0, 10) }),
     fields: [{ key: 'title', label: 'משימה', required: true },
@@ -1112,7 +1131,7 @@ function runAgent(preset = {}) {
 }
 function quickUpdate(t, label) {
   const bg = document.createElement('div'); bg.className = 'modal-bg';
-  bg.innerHTML = `<div class="modal"><div class="modal-h">עדכון התקדמות</div><div class="modal-b"><div class="sub">${esc(projName(t.projectId))} · ${esc(label ?? t.title)}</div><div class="field"><label>מה התקדם?</label><textarea id="qu"></textarea></div><div class="field"><label>סטטוס</label><select id="qs">${STATUSES.map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="log">${logHtml(t)}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
+  bg.innerHTML = `<div class="modal"><div class="modal-h">עדכון התקדמות</div><div class="modal-b"><div class="sub">${esc(projName(t.projectId))} · ${esc(label ?? t.title)}</div><div class="field"><label>מה התקדם?</label><textarea id="qu"></textarea></div><div class="field"><label>סטטוס</label><select id="qs">${statusesOf(t).map(s => `<option ${s === t.status ? 'selected' : ''}>${s}</option>`).join('')}</select></div><div class="log">${logHtml(t)}</div></div><div class="modal-f"><span class="grow"></span><button class="btn" data-m="cancel">ביטול</button><button class="btn primary" data-m="ok">שמירה</button></div></div>`;
   document.body.appendChild(bg);
   const close = guardClose(bg);
   const save = () => { const txt = bg.querySelector('#qu').value.trim(), s = bg.querySelector('#qs').value; if (!txt && s === t.status) return bg.remove(); if (txt) addLog(t, txt); changeStatus(t, s); bg.remove(); commit(); toast('העדכון נשמר'); };
@@ -1146,8 +1165,8 @@ function editAch(a, preset) { // preset: a project id, or { projectId, title, da
   openForm({ title: isNew ? 'הישג חדש' : 'עריכת הישג', values: a, fields: [{ key: 'title', label: 'מה השגתי', required: true }, { key: 'group', label: 'קבוצה (לא חובה)', list: groupsNow, hint: 'למשל PDU או כללי. הישגים באותה קבוצה מוצגים יחד, תחת כותרת' }, [{ key: 'date', label: 'תאריך', type: 'date' }, { key: 'projectId', label: 'פרויקט', type: 'project' }], { key: 'details', label: 'פרטים ותוצאה', type: 'textarea' }],
     onSave: v => { Object.assign(a, v, { date: v.date || null, projectId: v.projectId || null }); if (!a.group) delete a.group; touch(a); if (isNew) { a.ord = Math.max(0, ...D.achievements.map(x => x.ord || 0)) + 1; D.achievements.push(a); } commit(); if (isNew) toast('נוסף ליומן ההישגים'); }, onDelete: isNew ? null : () => { removeRec(D.achievements, a); commit(); } });
 }
-function editLesson(l, preset) {
-  const isNew = !l; l = l || { id: uid('l'), date: today(), projectId: preset || '', title: '', problem: '', cause: '', fix: '', rule: '', tags: [] };
+function editLesson(l, preset, fill) {
+  const isNew = !l; l = l || { id: uid('l'), date: today(), projectId: preset || '', title: '', problem: '', cause: '', fix: '', rule: '', tags: [], ...fill };
   openForm({ title: isNew ? 'לקח חדש' : 'עריכת לקח', values: l,
     fields: [{ key: 'title', label: 'כותרת', required: true }, [{ key: 'date', label: 'תאריך', type: 'date' }, { key: 'projectId', label: 'פרויקט', type: 'project' }], { key: 'problem', label: 'מה קרה', type: 'textarea' }, { key: 'cause', label: 'סיבת שורש', type: 'textarea' }, { key: 'fix', label: 'מה תיקן', type: 'textarea' }, { key: 'rule', label: "כלל לצ'קליסט (בלי שם לקוח או פרויקט)", type: 'textarea', hint: 'למשל: לבדוק שהעריכה עומדת בהנחיות ה-layout של היצרן לפני שחרור' }, { key: 'tags', label: 'תגיות (מופרדות בפסיק)', type: 'tags' }],
     onSave: v => { Object.assign(l, v, { date: v.date || null, projectId: v.projectId || null }); touch(l); if (isNew) D.lessons.push(l); commit(); }, onDelete: isNew ? null : () => { removeRec(D.lessons, l); commit(); } });
@@ -1165,9 +1184,77 @@ function moreSheet() {
   bg.addEventListener('click', e => { if (e.target === bg || e.target.closest('[data-m="close"]') || e.target.closest('[data-act]')) setTimeout(() => bg.remove(), 0); });
 }
 
+/* ================= Topics: one page per subject that runs for more than a day =================
+   Every update line becomes the "now" line and is kept in the history (log), so the top stays short and nothing is lost. */
+const TOPIC_PARTS = [['why', 'למה'], ['found', 'מה גילינו'], ['decided', 'מה הוחלט'], ['open', 'מה פתוח']];
+function topicText(x) { return [x.title, x.now, ...TOPIC_PARTS.map(([k]) => x[k]), x.cards.join(' '), x.files.join(' '), x.log.map(e => e.text).join(' ')].join(' '); }
+function setTopicNow(x, text) { text = String(text || '').trim(); if (!text || text === x.now) return false; x.now = text; addLog(x, text); return true; }
+const topicAt = x => (x.log[x.log.length - 1] || {}).at || x.updated || '';
+/* A file line: "path or link", or "name | path or link". Paths are inside work-hub, or start with engineering-os/. */
+function topicFile(f) {
+  const i = f.indexOf('|'), ref = (i < 0 ? f : f.slice(i + 1)).trim(), name = (i < 0 ? ref.split('/').pop() : f.slice(0, i)).trim() || ref;
+  if (/^https?:\/\//i.test(ref)) return `<a class="btn small" href="${esc(ref)}" target="_blank" rel="noopener" dir="auto">${esc(i < 0 ? ref : name)}</a>`;
+  if (!ref.includes('/')) return `<span class="tag2" dir="auto">${esc(f)}</span>`; // a note about something kept elsewhere
+  const k = ref.startsWith('engineering-os/');
+  return `<button type="button" class="btn small" data-act="${k ? 'openKFile' : 'openFile'}" data-path="${esc(k ? ref.slice(15) : ref.replace(/^work-hub\//, ''))}" dir="auto">${esc(name)}</button>`;
+}
+function topicItem(x) {
+  const on = ui.openTopic === x.id, closed = x.state === 'closed';
+  let h = `<div class="tp ${closed ? 'closed' : ''}"><button type="button" class="tp-h" data-act="openTopic" data-id="${x.id}" aria-expanded="${on}"><span class="tp-t">${esc(x.title)}</span><span class="due">${fmtDay(topicAt(x))}</span><span class="tp-n">${esc(x.now)}</span></button>`;
+  if (!on) return h + '</div>';
+  const ts = D.tasks.filter(t => t.topicId === x.id && t.status !== 'DONE');
+  h += `<div class="tp-b">${closed ? '' : `<div class="addline"><input placeholder="מה חדש? + Enter" data-topicline="${x.id}" aria-label="עדכון לנושא"></div>`}`;
+  h += TOPIC_PARTS.filter(([k]) => x[k]).map(([k, l]) => `<div class="tp-p"><b>${l}</b><div>${esc(x[k])}</div></div>`).join('');
+  if (ts.length) h += `<div class="tp-p"><b>משימות</b><div>${ts.map(t => `<div class="tp-l" data-act="editTask" data-id="${t.id}">${esc(t.title)}</div>`).join('')}</div></div>`;
+  if (x.cards.length) h += `<div class="tp-p"><b>כרטיסים</b><div class="tp-f">${x.cards.map(c => `<button type="button" class="btn small mono" dir="ltr" data-act="topicCard" data-s="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>`;
+  if (x.files.length) h += `<div class="tp-p"><b>קבצים</b><div class="tp-f">${x.files.map(topicFile).join('')}</div></div>`;
+  h += `<details class="tp-hist"><summary>היסטוריה (${x.log.length})</summary><div class="log">${logHtml(x)}</div></details>`;
+  h += `<div class="tp-a"><button class="btn small" data-act="editTopic" data-id="${x.id}">עריכה</button><button class="btn small" data-act="topicTask" data-id="${x.id}">+ משימה</button><button class="btn small" data-act="copyTopic" data-id="${x.id}">העתק כטקסט</button><button class="btn small" data-act="closeTopic" data-id="${x.id}">${closed ? 'פתח מחדש' : 'סגור נושא'}</button></div></div>`;
+  return h + '</div>';
+}
+function topicsHtml(p) {
+  const all = D.topics.filter(x => x.projectId === p.id && (matchQ(topicText(x)) || ui.openTopic === x.id)).sort((a, b) => topicAt(b).localeCompare(topicAt(a)));
+  const open = all.filter(x => x.state !== 'closed'), closed = all.filter(x => x.state === 'closed'), key = 'tp_' + p.id;
+  const folded = ((ui.doneFold || {})[key] ?? true) && !closed.some(x => x.id === ui.openTopic);
+  return `<div class="head-row" id="topics"><h3>נושאים</h3><button class="btn small" data-act="newTopic" data-p="${p.id}">+ נושא</button></div><div class="group">${open.map(topicItem).join('') || `<div class="empty">${closed.length ? 'אין נושאים פתוחים' : 'נושא הוא סיפור שנמשך יותר מיום, למשל החלפת רכיב'}</div>`}${closed.length ? `<button type="button" class="done-h" data-act="foldDone" data-k="${key}" data-f="${folded ? 1 : 0}" aria-expanded="${!folded}"><span>נסגרו (${closed.length})</span><span class="sub">${folded ? 'הצג ◂' : 'הסתר ▾'}</span></button>${folded ? '' : closed.map(topicItem).join('')}` : ''}</div>`;
+}
+function topicCopyText(x) {
+  return [x.title, `מצב היום (${fmtDay(topicAt(x))}): ${x.now}`, ...TOPIC_PARTS.filter(([k]) => x[k]).map(([k, l]) => `${l}: ${x[k]}`)].join('\n');
+}
+function editTopic(x, pid) {
+  const isNew = !x;
+  x = x || { id: uid('tp'), projectId: pid || '', title: '', state: 'open', now: '', why: '', found: '', decided: '', open: '', cards: [], files: [], log: [], created: stamp() };
+  const folder = proj(x.projectId)?.repoFolder;
+  openForm({
+    title: isNew ? 'נושא חדש' : 'עריכת נושא', values: Object.assign({}, x, { files: x.files.join('\n') }),
+    fields: [{ key: 'title', label: 'שם הנושא', required: true }, { key: 'now', label: 'מצב היום', required: true, hint: 'משפט אחד. המצב הקודם נשמר בהיסטוריה' },
+      { key: 'why', label: 'למה', type: 'textarea' }, { key: 'found', label: 'מה גילינו', type: 'textarea' }, { key: 'decided', label: 'מה הוחלט', type: 'textarea' }, { key: 'open', label: 'מה פתוח', type: 'textarea' },
+      { key: 'cards', label: 'מספרי כרטיסים (מופרדים בפסיק)', type: 'tags', dir: 'ltr' }, { key: 'files', label: 'קבצים וקישורים', type: 'textarea', hint: 'שורה לכל קובץ או קישור. אפשר לתת שם: שם | קישור' }],
+    extra: folder && Files.available() ? { html: `<div class="field" style="margin-top:12px"><label for="tpPick">צרף קובץ מתיקיית הפרויקט</label><select id="tpPick"><option value="">טוען…</option></select></div>`,
+      bind: bg => {
+        const sel = bg.querySelector('#tpPick'), base = 'projects/' + folder + '/';
+        Files.walk('projects/' + folder, false, 3).then(fs => { sel.innerHTML = '<option value="">בחר קובץ…</option>' + fs.filter(f => !/README\.md$/.test(f)).map(f => `<option value="${esc(f)}">${esc(f.slice(base.length))}</option>`).join(''); }).catch(() => { sel.innerHTML = '<option value="">לא ניתן לטעון את הקבצים</option>'; });
+        sel.addEventListener('change', () => { const ta = bg.querySelector('#f_files'), v = sel.value; sel.value = ''; if (v && !ta.value.split('\n').some(l => l.trim().endsWith(v))) ta.value = (ta.value.trim() ? ta.value.trim() + '\n' : '') + v; });
+      } } : null,
+    onSave: v => {
+      const now = v.now; delete v.now;
+      Object.assign(x, v, { files: v.files.split('\n').map(f => f.trim()).filter(Boolean) }); setTopicNow(x, now); touch(x);
+      if (isNew) { D.topics.push(x); ui.openTopic = x.id; } commit(); toast(isNew ? 'הנושא נוסף' : 'נשמר');
+    },
+    onDelete: isNew ? null : () => { removeRec(D.topics, x); commit(); }
+  });
+}
+/* Closing folds the topic and offers a lesson, already filled from it. Cancelling the lesson keeps the topic closed. */
+function toggleTopic(x) {
+  const close = x.state !== 'closed';
+  x.state = close ? 'closed' : 'open'; if (close) x.closedAt = stamp(); else delete x.closedAt;
+  touch(x); addLog(x, close ? 'הנושא נסגר' : 'הנושא נפתח מחדש'); if (close) ui.openTopic = ''; commit();
+  toast(close ? 'הנושא נסגר' : 'הנושא נפתח מחדש', close ? { label: 'צור לקח', fn: () => editLesson(null, x.projectId, { title: x.title, problem: x.why, cause: x.found, fix: x.decided }) } : undefined);
+}
+
 /* ================= Card repairs ================= */
 const R_OPEN = s => s !== 'DONE' && s !== 'FAILED';
-const R_RANK = { DEBUG: 0, WAITING: 1, 'IN PROCESS': 2, TESTING: 3, 'NOT STARTED': 4, DONE: 5, FAILED: 6 };
+const R_RANK = { DEBUG: 0, 'דיבאג מעבדת אלקטרוניקה': 0.2, 'בתיקון בחוץ': 0.3, 'בתיקון בחוץ אצל THE': 0.4, 'בהקשחה ב-EIM': 0.6, WAITING: 1, 'IN PROCESS': 2, TESTING: 3, 'NOT STARTED': 4, DONE: 5, FAILED: 6 };
 const rSort = (a, b) => (R_RANK[a.status] ?? 9) - (R_RANK[b.status] ?? 9) || (b.seq || 0) - (a.seq || 0);
 const REFDES_RE = /\b(?:U\d{1,3}|IC\d{1,2}|FB\d{1,2}|R\d{1,4}|C\d{1,4}|J\d{1,3}|D\d{1,3}|Q\d{1,3}|L\d{1,3}|XTAL\d?|FPGA)\b/gi;
 const CHAN_RE = /\b(?:BVU|SPR|RECU|FCU|ACU|SW|FW|HEATERS|SPARE|INT FAN)\b/gi;
@@ -1264,7 +1351,7 @@ function editRepair(r, preset = {}) {
   openForm({
     title: isNew ? 'תיקון חדש' : 'תיקון · ' + r.serial, values: r,
     fields: [[{ key: 'serial', label: 'מספר כרטיס', required: true, dir: 'ltr' }, { key: 'unit', label: 'מספר יחידה', dir: 'ltr' }],
-      [{ key: 'status', label: 'סטטוס', type: 'select', options: STATUSES.map(s => [s, s]) }, { key: 'date', label: 'תאריך', type: 'date' }],
+      [{ key: 'status', label: 'סטטוס', type: 'select', options: REPAIR_STATUSES.map(s => [s, s]) }, { key: 'date', label: 'תאריך', type: 'date' }],
       [{ key: 'stage', label: 'שלב / מקור', hint: 'למשל: אחרי ייצור, אחרי ESS, אחרי הרעדה, חזרה מהשטח' }, { key: 'projectId', label: 'פרויקט', type: 'project' }],
       { key: 'symptom', label: 'תיאור התקלה', type: 'textarea', required: true },
       { key: 'cause', label: 'זיהוי הבעיה', type: 'textarea' },
@@ -1334,6 +1421,14 @@ document.addEventListener('click', async e => {
     case 'editTask': editTask(find(D.tasks, d.id)); break;
     case 'quickUpdate': e.stopPropagation(); quickUpdate(find(D.tasks, d.id)); break;
     case 'runAgent': runAgent({ pid: d.p || undefined, agent: d.agent }); break;
+    case 'newTopic': editTopic(null, d.p); break;
+    case 'editTopic': editTopic(find(D.topics, d.id)); break;
+    case 'openTopic': ui.openTopic = ui.openTopic === d.id ? '' : d.id; render(); break;
+    case 'gotoTopic': { const x = find(D.topics, d.id); if (!x) break; ui.searchAll = false; ui.q = ''; $('#q').value = ''; ui.view = 'project'; ui.openProject = x.projectId; ui.openTopic = x.id; render(); $('.tp-h[aria-expanded="true"]')?.scrollIntoView({ block: 'center' }); break; }
+    case 'topicTask': { const x = find(D.topics, d.id); editTask(null, x.projectId, x.id); break; }
+    case 'copyTopic': copy(topicCopyText(find(D.topics, d.id))); break;
+    case 'closeTopic': toggleTopic(find(D.topics, d.id)); break;
+    case 'topicCard': ui.view = 'repairs'; ui.openProject = null; ui.rProject = 'all'; ui.rFilter = 'all'; ui.rTok = ''; ui.rSerial = d.s; render(); window.scrollTo(0, 0); $('#content').scrollTop = 0; break;
     case 'newRepair': editRepair(null, { projectId: d.p, serial: d.serial }); break;
     case 'editRepair': editRepair(find(D.repairs, d.id)); break;
     case 'quickRepair': { e.stopPropagation(); const r = find(D.repairs, d.id); quickUpdate(r, r.serial + ' · ' + r.symptom); break; }
@@ -1397,6 +1492,7 @@ document.addEventListener('submit', e => {
 document.addEventListener('keydown', e => {
   const t = e.target;
   if (t.dataset?.additem && e.key === 'Enter') { const text = t.value.trim(); if (!text) return; const c = D.checklists.find(x => x.id === t.dataset.additem); c.items.push({ id: uid('i'), text, done: false }); touch(c); commit(); setTimeout(() => document.querySelector(`[data-additem="${c.id}"]`)?.focus(), 0); return; }
+  if (t.dataset?.topicline && e.key === 'Enter') { const x = D.topics.find(y => y.id === t.dataset.topicline); if (!x || !setTopicNow(x, t.value)) return; commit(); toast('הנושא עודכן'); setTimeout(() => document.querySelector(`[data-topicline="${x.id}"]`)?.focus(), 0); return; }
   if (t.dataset?.journal && e.key === 'Enter') { const text = t.value.trim(); if (!text) return; const p = D.projects.find(x => x.id === t.dataset.journal); p.journal.push({ id: uid('j'), at: stamp(), text }); touch(p); commit(); toast('נרשם ביומן הפרויקט'); setTimeout(() => document.querySelector(`[data-journal="${p.id}"]`)?.focus(), 0); return; }
   if (document.querySelector('.modal-bg')) return;
   const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName);
