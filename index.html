@@ -41,6 +41,7 @@ button.kpi { font: inherit; color: inherit; text-align: start; cursor: pointer; 
 .tp-f, .tp-a { display: flex; flex-wrap: wrap; gap: 6px; } .tp-f a.btn { text-decoration: none; } .tp-f .btn { max-width: 100%; white-space: normal; }
 .tp-l { cursor: pointer; padding: 2px 0; } .tp-l:hover { color: var(--accent); }
 .tp-hist summary { cursor: pointer; font-size: 13px; color: var(--ink-3); }
+.tag2.mt-after { background: var(--accent); color: var(--panel); font-weight: 600; } .tag2.mt-before { border: 1px dashed var(--ink-3); background: none; }
 .rsum { margin-bottom: 10px; }
 .rhist { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px 12px; font-size: 13px; }
 .rh-h { font-weight: 600; margin: 4px 0; } .rh-h:not(:first-child) { margin-top: 10px; }
@@ -1024,7 +1025,7 @@ function openForm({ title, fields, values, onSave, onDelete, extra }) {
   const save = () => {
     const v = {};
     for (const f of flat) { let val = form.elements[f.key].value; if (f.type === 'tags') val = val.split(',').map(s => s.trim()).filter(Boolean); else if (f.type !== 'textarea') val = val.trim(); v[f.key] = val; }
-    const req = flat.find(f => f.required && !v[f.key]); if (req) { form.elements[req.key].focus(); toast('חסר: ' + req.label); return; }
+    const req = flat.find(f => (typeof f.required === 'function' ? f.required(v) : f.required) && !v[f.key]); if (req) { form.elements[req.key].focus(); toast('חסר: ' + req.label); return; }
     close(); onSave(v);
   };
   bg.addEventListener('click', e => { const m = e.target.closest('[data-m]')?.dataset.m; if (e.target === bg || m === 'cancel') tryClose(); else if (m === 'ok') save(); else if (m === 'del' && confirm('למחוק?')) { close(); onDelete(); } });
@@ -1258,7 +1259,15 @@ const R_RANK = { DEBUG: 0, 'דיבאג מעבדת אלקטרוניקה': 0.2, '�
 const rSort = (a, b) => (R_RANK[a.status] ?? 9) - (R_RANK[b.status] ?? 9) || (b.seq || 0) - (a.seq || 0);
 const REFDES_RE = /\b(?:U\d{1,3}|IC\d{1,2}|FB\d{1,2}|R\d{1,4}|C\d{1,4}|J\d{1,3}|D\d{1,3}|Q\d{1,3}|L\d{1,3}|XTAL\d?|FPGA)\b/gi;
 const CHAN_RE = /\b(?:BVU|SPR|RECU|FCU|ACU|SW|FW|HEATERS|SPARE|INT FAN)\b/gi;
-function repairText(r) { const o = r.orig || {}; return [r.serial, r.unit, r.stage, r.status, r.symptom, r.cause, r.action, projName(r.projectId), o.stage, o.symptom, o.cause, o.action].join(' '); }
+/* mount: was the card already built into a unit when it failed? 'before' = failed as a card, before assembly; 'after' = taken out of its unit, which it has to go back to. '' = not known. */
+const MOUNTS = [['before', 'לפני הרכבה ליחידה'], ['after', 'אחרי הרכבה (פורק מהיחידה)']];
+const unitName = r => r.unit ? `יחידה ${r.unit}${r.unitKind ? ' · ' + r.unitKind : ''}` : '';
+function mountText(r) {
+  if (r.mount === 'after') return r.unit ? `פורק מ${unitName(r)}` : 'פורק מיחידה · חסר מספר';
+  if (r.mount === 'before') return 'לפני הרכבה' + (r.unit ? ' · ' + unitName(r) : '');
+  return unitName(r);
+}
+function repairText(r) { const o = r.orig || {}; return [r.serial, r.unit, mountText(r), r.stage, r.status, r.symptom, r.cause, r.action, projName(r.projectId), o.stage, o.symptom, o.cause, o.action].join(' '); }
 const tokensOf = (r, re) => [...new Set((((r.symptom || '') + ' ' + (r.cause || '') + ' ' + (r.action || '')).match(re) || []).map(x => x.toUpperCase()))];
 /* Per-project component groups, e.g. "FPGA (U26): U26, FB1, FB2, FB3, FPGA" — counted as one item in the recurring-failure analysis. */
 function refGroups(pid) { const m = new Map(); for (const line of String(proj(pid)?.refGroups || '').split('\n')) { const i = line.indexOf(':'); if (i < 1) continue; const name = line.slice(0, i).trim(); for (const x of line.slice(i + 1).split(/[,;\s]+/)) if (x.trim()) m.set(x.trim().toUpperCase(), name); } return m; }
@@ -1274,15 +1283,15 @@ function repairsFiltered() {
 }
 function repairCard(r, n) {
   const tag = (t, cls = '', attrs = '') => `<span class="tag2 ${cls}" ${attrs}>${t}</span>`;
-  return `<div class="rc ${r.status === 'DONE' ? 'done' : ''}"><div class="rc-h">${statusSelect(r)}<span class="sn mono" dir="ltr" data-act="rSerial" data-s="${esc(r.serial)}" title="כל התיקונים של הכרטיס">${esc(r.serial)}</span>${r.unit ? tag('יחידה ' + esc(r.unit)) : ''}${r.stage ? tag(esc(r.stage)) : ''}${n > 1 ? tag('חוזר · ' + n, 'rep', `data-act="rSerial" data-s="${esc(r.serial)}" title="הכרטיס תוקן ${n} פעמים"`) : ''}<span class="grow"></span>${r.date ? `<span class="due">${fmtDate(r.date)}</span>` : ''}<button class="btn small ghost" data-act="quickRepair" data-id="${r.id}">עדכון</button></div>
+  return `<div class="rc ${r.status === 'DONE' ? 'done' : ''}"><div class="rc-h">${statusSelect(r)}<span class="sn mono" dir="ltr" data-act="rSerial" data-s="${esc(r.serial)}" title="כל התיקונים של הכרטיס">${esc(r.serial)}</span>${mountText(r) ? tag(esc(mountText(r)), r.mount ? 'mt-' + r.mount : '') : ''}${r.stage ? tag(esc(r.stage)) : ''}${n > 1 ? tag('חוזר · ' + n, 'rep', `data-act="rSerial" data-s="${esc(r.serial)}" title="הכרטיס תוקן ${n} פעמים"`) : ''}<span class="grow"></span>${r.date ? `<span class="due">${fmtDate(r.date)}</span>` : ''}<button class="btn small ghost" data-act="quickRepair" data-id="${r.id}">עדכון</button></div>
   <div class="rc-b" data-act="editRepair" data-id="${r.id}"><div><span class="lbl">תקלה</span>${esc(r.symptom)}</div>${r.cause ? `<div><span class="lbl">זיהוי</span>${esc(r.cause)}</div>` : ''}${r.action ? `<div><span class="lbl">טיפול</span>${esc(r.action)}</div>` : ''}${lastLog(r)}</div></div>`;
 }
 /* Opened from the tiles "כרטיסים" and "כרטיסים שחזרו": one block per card, its repairs in the order they were entered, one line each. */
 function cardSummary(list) {
   const m = new Map(); for (const r of list) { if (!m.has(r.serial)) m.set(r.serial, []); m.get(r.serial).push(r); }
   const gs = [...m].map(([s, rs]) => ({ s, rs: rs.sort((a, b) => (a.seq || 0) - (b.seq || 0)) })).sort((a, b) => b.rs.length - a.rs.length || a.s.localeCompare(b.s));
-  const line = r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})" title="${r.status}"></span><div class="grow"><div>${esc(r.symptom)}</div><div class="sub">${[r.stage, fmtDate(r.date), r.cause].filter(Boolean).map(esc).join(' · ')}</div></div><span class="sub">${r.status}</span></div>`;
-  return `<div class="head-row" id="rlist"><h3>${ui.rFilter === 'repeat' ? 'כרטיסים שחזרו לתיקון יותר מפעם אחת' : 'כל הכרטיסים'} (${gs.length})</h3></div>` + gs.map(g => { const units = [...new Set(g.rs.map(r => r.unit).filter(Boolean))]; return `<div class="card2 rsum"><h3><span><span class="mono" dir="ltr">${esc(g.s)}</span>${units.length ? ` <span class="sub">יחידה ${esc(units.join(', '))}</span>` : ''}</span><span class="count">${g.rs.length === 1 ? 'תיקון אחד' : g.rs.length + ' תיקונים'}</span></h3>${g.rs.map(line).join('')}</div>`; }).join('');
+  const line = r => `<div class="li" data-act="editRepair" data-id="${r.id}"><span class="dot" style="background:var(${STATUS_VAR[r.status]})" title="${r.status}"></span><div class="grow"><div>${esc(r.symptom)}</div><div class="sub">${[(MOUNTS.find(m => m[0] === r.mount) || [])[1], r.stage, fmtDate(r.date), r.cause].filter(Boolean).map(esc).join(' · ')}</div></div><span class="sub">${r.status}</span></div>`;
+  return `<div class="head-row" id="rlist"><h3>${ui.rFilter === 'repeat' ? 'כרטיסים שחזרו לתיקון יותר מפעם אחת' : 'כל הכרטיסים'} (${gs.length})</h3></div>` + gs.map(g => { const units = [...new Set(g.rs.map(unitName).filter(Boolean))]; return `<div class="card2 rsum"><h3><span><span class="mono" dir="ltr">${esc(g.s)}</span>${units.length ? ` <span class="sub">${esc(units.join(', '))}</span>` : ''}</span><span class="count">${g.rs.length === 1 ? 'תיקון אחד' : g.rs.length + ' תיקונים'}</span></h3>${g.rs.map(line).join('')}</div>`; }).join('');
 }
 function viewRepairs() {
   const scope = repairScope(), sc = serialCounts(scope), list = repairsFiltered();
@@ -1325,7 +1334,7 @@ function repairHistory(r) {
 function historyHtml(r) {
   const { same, similar } = repairHistory(r);
   const row = (l, v) => v ? `<div><span class="lbl">${l}</span>${esc(v)}</div>` : '';
-  const item = (x, withSerial) => `<details class="rh"><summary>${withSerial ? `<span class="mono" dir="ltr">${esc(x.serial)}</span> · ` : ''}${esc(x.symptom)} <span class="sub">${[x.status, x.stage, fmtDate(x.date)].filter(Boolean).map(esc).join(' · ')}</span></summary><div class="rc-b" style="cursor:default">${row('זיהוי', x.cause) + row('טיפול', x.action) || '<div class="sub">לא נרשמו זיהוי או טיפול</div>'}</div></details>`;
+  const item = (x, withSerial) => `<details class="rh"><summary>${withSerial ? `<span class="mono" dir="ltr">${esc(x.serial)}</span> · ` : ''}${esc(x.symptom)} <span class="sub">${[x.status, mountText(x), x.stage, fmtDate(x.date)].filter(Boolean).map(esc).join(' · ')}</span></summary><div class="rc-b" style="cursor:default">${row('זיהוי', x.cause) + row('טיפול', x.action) || '<div class="sub">לא נרשמו זיהוי או טיפול</div>'}</div></details>`;
   return (same.length ? `<div class="rh-h">הכרטיס כבר מופיע ביומן ${same.length === 1 ? 'פעם אחת' : same.length + ' פעמים'}</div>` + same.map(x => item(x)).join('') : '')
     + (similar.length ? `<div class="rh-h">תקלות דומות בכרטיסים אחרים</div>` + similar.map(x => item(x, true)).join('') : '');
 }
@@ -1335,7 +1344,7 @@ function bindHistory(bg, r, isNew) {
   bg.querySelector('form .two').after(box);
   const upd = () => {
     const now = { id: r.id, projectId: f.projectId.value, serial: f.serial.value.trim(), symptom: f.symptom.value, cause: f.cause.value, action: f.action.value };
-    if (isNew && (f.unit.value === '' || f.unit.value === auto)) { auto = (repairHistory(now).same.find(x => x.unit) || {}).unit || ''; f.unit.value = auto; }
+    if (isNew && (f.unit.value === '' || f.unit.value === auto)) { auto = (repairHistory(now).same.find(x => x.unit) || {}).unit || ''; f.unit.value = auto; f.unitKind.value = (auto && repairHistory(now).same.find(x => x.unit === auto)?.unitKind) || ''; }
     const h = historyHtml(now); if (h === last) return; last = h; box.innerHTML = h; box.hidden = !h; // unchanged → keep what the user unfolded
   };
   f.serial.form.addEventListener('input', upd); f.projectId.addEventListener('change', upd); upd();
@@ -1347,17 +1356,18 @@ function origHtml(r) {
 }
 function editRepair(r, preset = {}) {
   const isNew = !r, last = D.repairs.slice().sort((a, b) => (b.seq || 0) - (a.seq || 0))[0];
-  r = r || { id: uid('r'), projectId: preset.projectId || (ui.rProject !== 'all' ? ui.rProject : last?.projectId || ''), serial: preset.serial || '', unit: '', date: today(), stage: '', status: 'DEBUG', symptom: '', cause: '', action: '', log: [], created: stamp() };
+  r = r || { id: uid('r'), projectId: preset.projectId || (ui.rProject !== 'all' ? ui.rProject : last?.projectId || ''), serial: preset.serial || '', unit: '', unitKind: '', mount: '', date: today(), stage: '', status: 'DEBUG', symptom: '', cause: '', action: '', log: [], created: stamp() };
   openForm({
     title: isNew ? 'תיקון חדש' : 'תיקון · ' + r.serial, values: r,
-    fields: [[{ key: 'serial', label: 'מספר כרטיס', required: true, dir: 'ltr' }, { key: 'unit', label: 'מספר יחידה', dir: 'ltr' }],
-      [{ key: 'status', label: 'סטטוס', type: 'select', options: REPAIR_STATUSES.map(s => [s, s]) }, { key: 'date', label: 'תאריך', type: 'date' }],
-      [{ key: 'stage', label: 'שלב / מקור', hint: 'למשל: אחרי ייצור, אחרי ESS, אחרי הרעדה, חזרה מהשטח' }, { key: 'projectId', label: 'פרויקט', type: 'project' }],
+    fields: [[{ key: 'serial', label: 'מספר כרטיס', required: true, dir: 'ltr' }, { key: 'unit', label: 'מספר יחידה', dir: 'ltr', required: v => isNew && v.mount === 'after' }],
+      [{ key: 'mount', label: 'מתי הכרטיס נפסל', type: 'select', required: isNew, options: [['', 'לא ידוע'], ...MOUNTS] }, { key: 'unitKind', label: 'סוג יחידה', type: 'select', options: [['', 'רגילה'], ['QUAL', 'QUAL (הסמכה)']] }],
+      [{ key: 'status', label: 'סטטוס', type: 'select', options: REPAIR_STATUSES.map(s => [s, s]) }, { key: 'date', label: 'תאריך', type: 'date', required: isNew }],
+      [{ key: 'stage', label: 'שלב / מקור', required: isNew, hint: 'למשל: אחרי ייצור, אחרי ESS, אחרי הרעדה, חזרה מהשטח' }, { key: 'projectId', label: 'פרויקט', type: 'project' }],
       { key: 'symptom', label: 'תיאור התקלה', type: 'textarea', required: true },
       { key: 'cause', label: 'זיהוי הבעיה', type: 'textarea' },
       { key: 'action', label: 'טיפול / הערות', type: 'textarea' }],
     extra: isNew ? { html: '', bind: bg => bindHistory(bg, r, true) } : { html: `<div class="field" style="margin-top:14px"><label>עדכוני התקדמות</label><div class="addline"><input id="logIn" placeholder="מה התקדם? + Enter"><button class="btn small" id="logBtn" type="button">הוסף</button></div><div class="log" id="logList">${logHtml(r)}</div></div><div style="margin-top:12px"><button class="btn small" type="button" id="raRep">בדיקה עם troubleshooter</button></div>${origHtml(r)}`,
-      bind: bg => { bindHistory(bg, r, false); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${r.unit ? ` (יחידה ${r.unit})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט. מזהה התיקון ביומן: ${r.id}.` }); } },
+      bind: bg => { bindHistory(bg, r, false); const go = () => { const i = bg.querySelector('#logIn'); const v = i.value.trim(); if (!v) return; addLog(r, v); markChanged(); i.value = ''; bg.querySelector('#logList').innerHTML = logHtml(r); render(); bg._rebase?.(); }; bg.querySelector('#logBtn').onclick = go; bg.querySelector('#logIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); go(); } }); bg.querySelector('#raRep').onclick = () => runAgent({ agent: 'troubleshooter', pid: r.projectId, focus: `תיקון בכרטיס ${r.serial}${mountText(r) ? ` (${mountText(r)})` : ''}${r.stage ? `, ${r.stage}` : ''}. תקלה: ${r.symptom}${r.cause ? `. זיהוי: ${r.cause}` : ''}${r.action ? `. טיפול: ${r.action}` : ''}. השתמש גם ביומן התיקונים של הפרויקט. מזהה התיקון ביומן: ${r.id}.` }); } },
     onSave: v => {
       const prev = r.status;
       if (!isNew && v.status !== prev) addLog(r, `סטטוס: ${prev} ← ${v.status}`, prev, v.status);
@@ -1370,8 +1380,8 @@ function editRepair(r, preset = {}) {
 }
 function exportRepairsCsv() {
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const rows = [['פרויקט', 'מספר כרטיס', 'מספר יחידה', 'תאריך', 'שלב / מקור', 'סטטוס', 'תיאור התקלה', 'זיהוי הבעיה', 'טיפול / הערות', 'עדכון אחרון']];
-  for (const r of repairScope().sort(rSort)) { const l = (r.log || []).filter(e => !e.from).pop(); rows.push([projName(r.projectId), r.serial, r.unit, fmtDate(r.date), r.stage, r.status, r.symptom, r.cause, r.action, l ? fmtWhen(l.at) + ' ' + l.text : '']); }
+  const rows = [['פרויקט', 'מספר כרטיס', 'מספר יחידה', 'סוג יחידה', 'מתי נפסל', 'תאריך', 'שלב / מקור', 'סטטוס', 'תיאור התקלה', 'זיהוי הבעיה', 'טיפול / הערות', 'עדכון אחרון']];
+  for (const r of repairScope().sort(rSort)) { const l = (r.log || []).filter(e => !e.from).pop(); rows.push([projName(r.projectId), r.serial, r.unit, r.unitKind || '', (MOUNTS.find(m => m[0] === r.mount) || [])[1] || '', fmtDate(r.date), r.stage, r.status, r.symptom, r.cause, r.action, l ? fmtWhen(l.at) + ' ' + l.text : '']); }
   download(`repairs-${today()}.csv`, '﻿' + rows.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
 }
 
